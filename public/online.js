@@ -4,6 +4,7 @@ const N=window.ManaOnline={session:null,room:null,pending:false,rendered:-1,batt
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const name=id=>H[id]?.[0]||id;
 const color=id=>profileColor(id);
+const tr=(th,en)=>SV.lang==='en'?en:th;
 let pollTimer;
 async function api(path,data){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);try{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:c.signal});const j=await r.json();if(!r.ok)throw Error(j.error||'เชื่อมต่อไม่สำเร็จ');return j}finally{clearTimeout(t)}}
 function toast(msg){const e=document.getElementById('onlineNotice');if(e)e.textContent=msg;else log('🌐 '+msg)}
@@ -27,14 +28,24 @@ window.onlineConnect=async join=>{if(N.pending)return;N.pending=true;try{const r
 window.onlineCopy=async()=>{const link=new URL(location.href);link.searchParams.set('room',N.session.code);try{await navigator.clipboard.writeText(link.href);toast('คัดลอกลิงก์แล้ว')}catch{toast('รหัสห้อง: '+N.session.code)}};
 window.onlineLeave=async()=>{if(!N.session)return;if(N.room?.phase!=='ended'&&!confirm('ออกจากห้อง? หากเริ่มแข่งแล้วจะนับว่าแพ้'))return;try{await send({type:'leave'})}catch{}N.stopped=true;clearTimeout(pollTimer);sessionStorage.removeItem('manara-online');N.session=null;N.room=null;N.rendered=-1;document.getElementById('onlineLobby')?.remove();if(N.battle){ManaArena.ending=true;busy=false;ManaArena.turn=0;N.battle=false;originalLeave(false)}cm();install()};
 async function send(action){if(!N.session||N.pending)return;N.pending=true;try{const body={...N.session,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),revision:N.room.revision,action};const room=await api('action',body);await update(room)}catch(e){toast(e.message);await poll()}finally{N.pending=false}}
+window.onlineRoll=()=>send({type:'roll'});
 window.onlinePick=id=>send({type:'pick',hero:id});
 window.onlineDuo=k=>{const i=N.selected.indexOf(k);if(i>=0)N.selected.splice(i,1);else if(N.selected.length<2&&!N.selected.some(x=>x.split('|').some(h=>k.split('|').includes(h))))N.selected.push(k);renderLobby()};
 window.onlineConfirmDuo=()=>send({type:'duos',keys:N.selected});
-function duo(k,choose){const p=k.split('|'),prev={...SV.ultLv};let d;try{p.forEach(id=>SV.ultLv[id]=3);d=duoFor(...p)}finally{SV.ultLv=prev}return `<button class="online-duo ${N.selected.includes(k)?'picked':''}" style="background:linear-gradient(120deg,${color(p[0])}99,${color(p[1])}99)" ${choose?`onclick="onlineDuo('${k}')"`: 'disabled'}><b>${esc(d.name)}</b><span>${p.map(name).map(esc).join(' + ')}</span><small>${esc(d.desc)}</small></button>`}
+function duo(k,choose){const picked=choose&&N.selected.includes(k),blocked=choose&&!picked&&(N.selected.length>=2||N.selected.some(x=>x.split('|').some(h=>k.split('|').includes(h))));const p=k.split('|'),prev={...SV.ultLv};let d;try{p.forEach(id=>SV.ultLv[id]=3);d=duoFor(...p)}finally{SV.ultLv=prev}return `<button class="online-duo ${picked?'picked':''} ${blocked?'unavailable':''}" style="background:linear-gradient(120deg,${color(p[0])}99,${color(p[1])}99)" ${choose&&!blocked?`onclick="onlineDuo('${k}')"`: 'disabled'} aria-pressed="${!!picked}"><b>${picked?'✓ ':''}${esc(d.name)}</b><span>${p.map(name).map(esc).join(' + ')}</span><small>${esc(d.desc)}</small>${blocked?`<span class="online-duo-reason">${tr('มีฮีโร่ซ้ำกับท่าที่เลือก','Shares a hero with a selected Duo')}</span>`:''}</button>`}
 function renderLobby(){let root=document.getElementById('onlineLobby');if(!root){root=document.createElement('section');root.id='onlineLobby';document.body.append(root)}const r=N.room,me=N.session.side,own=r.teams[me];
 let h=`<div class="online-wrap"><header><small>MANARA · ONLINE BETA</small><h2>⚔ ห้อง ${esc(r.code)}</h2><div class="online-actions"><button class="btn2" onclick="onlineCopy()">คัดลอกลิงก์เชิญ</button><button class="btn2" onclick="onlineLeave()">ออกจากห้อง</button></div></header><p id="onlineNotice" role="status"></p>`;
 r.players.forEach((p,i)=>{h+=`<section class="online-team"><b>${i===me?'คุณ':'เพื่อน'} · ${esc(p?.name||'รอเพื่อนเข้าห้อง…')}</b><div class="online-slots">${Array.from({length:4},(_,j)=>{const id=r.teams[i][j];return `<div>${id?`<img src="${IM[id]}"><span>${esc(name(id))}</span>`:'＋'}</div>`}).join('')}</div></section>`});
-if(r.phase==='waiting')h+='<p class="online-status">ส่งรหัส 6 ตัวหรือลิงก์ให้เพื่อน เมื่อเพื่อนเข้าห้องจะเริ่มเลือกทีม</p>';
+if(r.phase==='waiting')h+='<p class="online-status">ส่งรหัส 6 ตัวหรือลิงก์ให้เพื่อน เมื่อเพื่อนเข้าห้องจะทอยเต๋าเลือกว่าใครเริ่ม</p>';
+if(r.phase==='dice'||r.phase==='draft'){
+ const faces=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+ h+=`<section class="online-dice" aria-live="polite"><h3>🎲 ${tr('ทอยเต๋าเลือกผู้เริ่ม','Roll for first pick')}</h3><p>${tr('แต้มสูงกว่าเลือกฮีโร่และเดินก่อน • เสมอทอยใหม่','Higher roll picks and moves first • Ties reroll')}</p><div class="online-dice-pair">${r.players.map((p,i)=>`<div><b>${esc(p.name)}</b><span class="online-die" aria-label="${r.dice[i]??tr('ยังไม่ทอย','Not rolled')}">${faces[r.dice[i]]||'?'}</span><span>${r.dice[i]??'—'}</span></div>`).join('')}</div>`;
+ if(r.phase==='dice'){
+ if(r.lastTie)h+=`<p>${tr('รอบก่อนเสมอ','Previous round tied')} ${r.lastTie[0]} : ${r.lastTie[1]} · ${tr('รอบ','Round')} ${r.diceRound}</p>`;
+ h+=`<button class="btn" onclick="onlineRoll()" ${r.dice[me]!==null?'disabled':''}>${r.dice[me]!==null?tr('รอเพื่อนทอย…','Waiting for friend…'):tr('🎲 ทอยลูกเต๋า','🎲 Roll dice')}</button>`;
+ }else h+=`<p class="online-dice-winner">${esc(r.players[r.first].name)} ${tr('ชนะเต๋า ได้เลือกก่อน','wins the roll and picks first')}</p>`;
+ h+='</section>';
+}
 if(r.phase==='draft'){h+=`<p class="online-status">${r.turn===me?'ถึงตาคุณเลือกฮีโร่':'รอ '+esc(r.players[r.turn].name)+' เลือกฮีโร่'} · ฝ่ายที่สุ่มได้เริ่มจะเดินก่อนด้วย</p><div class="online-heroes">${Object.keys(H).map(id=>`<button onclick="onlinePick('${id}')" ${r.turn!==me||r.teams.flat().includes(id)?'disabled':''} style="border-color:${color(id)}"><img src="${IM[id]}"><b>${esc(name(id))}</b><small>${esc(H[id][3])}</small></button>`).join('')}</div>`}
 if(r.phase==='duo'){h+='<h3>เลือก Duo 2 ท่า ไม่ใช้ฮีโร่ซ้ำ</h3>';if(r.duos[me].length)h+='<p class="online-status">ยืนยันแล้ว รอเพื่อนเลือก Duo…</p>';else{const pairs=own.flatMap((a,i)=>own.slice(i+1).map(b=>[a,b].sort().join('|')));h+='<div class="online-duos">'+pairs.map(k=>duo(k,true)).join('')+'</div><button class="btn" onclick="onlineConfirmDuo()" '+(N.selected.length!==2?'disabled':'')+'>ยืนยัน '+N.selected.length+'/2 ท่า</button>'}}
 if(r.phase==='ended')h+=`<div class="online-result"><h2>${r.winner===null?'จบการแข่งขัน':r.winner===me?'🏆 คุณชนะ!':'⚔ เพื่อนชนะ'}</h2><p>${esc(r.reason)}</p><button class="btn" onclick="onlineLeave()">กลับปาร์ตี้</button></div>`;
@@ -63,3 +74,4 @@ setInterval(()=>{install();status()},1000);
 try{const s=JSON.parse(sessionStorage.getItem('manara-online'));if(s?.token&&s?.code){N.session=s;poll()}}catch{}
 if(new URL(location.href).searchParams.has('room'))setTimeout(window.onlineOpen,1000);
 })();
+
