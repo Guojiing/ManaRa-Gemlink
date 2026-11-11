@@ -7,7 +7,21 @@ const color=id=>profileColor(id);
 let pollTimer;
 async function api(path,data){const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);try{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:c.signal});const j=await r.json();if(!r.ok)throw Error(j.error||'เชื่อมต่อไม่สำเร็จ');return j}finally{clearTimeout(t)}}
 function toast(msg){const e=document.getElementById('onlineNotice');if(e)e.textContent=msg;else log('🌐 '+msg)}
-function install(){const anchor=document.querySelector('.sparring-tavern-btn');if(anchor&&!document.getElementById('onlineEntry')){const b=document.createElement('button');b.id='onlineEntry';b.className='btn2';b.textContent='🌐 เล่นกับเพื่อน';b.onclick=window.onlineOpen;anchor.parentElement.appendChild(b)}}
+function install(){
+ const previous=document.getElementById('onlineEntry');
+ if(previous&&!previous.closest('#arenaLobby'))previous.remove();
+ const anchor=document.querySelector('#arenaLobby button[onclick="arenaPickMode(\'custom\')"]');
+ if(!anchor||document.getElementById('onlineEntry'))return;
+ const en=typeof SV!=='undefined'&&SV.lang==='en';
+ const b=anchor.cloneNode(false);
+ b.id='onlineEntry';b.removeAttribute('onclick');
+ b.innerHTML='<div style="font-size:26px">🌐</div><b style="font-size:15px">'+(en?'Play with friends online':'เล่นกับเพื่อนออนไลน์')+'</b><div class="sm" style="color:#c6b9d7;margin-top:2px">'+(en?'Create a room or enter a code to spar with a friend, 1 vs 1.':'สร้างห้องหรือใส่รหัส เพื่อประลองกับเพื่อนแบบ 1 ต่อ 1')+'</div>';
+ b.onclick=()=>{window.arenaClose();window.onlineOpen()};
+ anchor.after(b);
+}
+// Install as soon as Sparring renders, including after returning from a mode.
+new MutationObserver(install).observe(document.body,{childList:true,subtree:true});
+
 window.onlineOpen=()=>{if(N.session){N.stopped=false;poll();return}const code=new URL(location.href).searchParams.get('room')||'';M(`<div class="online-box"><small>MANARA · ONLINE BETA</small><h2>⚔ เล่นกับเพื่อน</h2><p class="sm">สร้างห้องแล้วส่งรหัสให้เพื่อน • ทีมละ 4 คน<br>Lv10 / อัลติ Lv3 • เทิร์นละ 30 วินาที</p><label>ชื่อผู้เล่น<input id="onlineName" maxlength="24" placeholder="ชื่อของคุณ" autocomplete="nickname"></label><label>รหัสห้อง<input id="onlineCode" maxlength="6" placeholder="เช่น ABC234" value="${esc(code)}" autocapitalize="characters"></label><div class="online-actions"><button class="btn" onclick="onlineConnect(false)">สร้างห้อง</button><button class="btn2" onclick="onlineConnect(true)">เข้าห้อง</button></div><p id="onlineNotice" role="status"></p></div>`)};
 window.onlineConnect=async join=>{if(N.pending)return;N.pending=true;try{const result=await api(join?'join':'create',{name:document.getElementById('onlineName').value,code:document.getElementById('onlineCode').value.trim().toUpperCase()});N.session={code:result.room.code,token:result.token,side:result.side};sessionStorage.setItem('manara-online',JSON.stringify(N.session));N.selected=[];N.stopped=false;cm();await update(result.room);poll()}catch(e){toast(e.message)}finally{N.pending=false}};
 window.onlineCopy=async()=>{const link=new URL(location.href);link.searchParams.set('room',N.session.code);try{await navigator.clipboard.writeText(link.href);toast('คัดลอกลิงก์แล้ว')}catch{toast('รหัสห้อง: '+N.session.code)}};
