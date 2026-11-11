@@ -23,6 +23,7 @@ This is a compact source map, not a substitute for reading the affected implemen
 1. Browser opens / and loads online.js plus online.css.
 2. In Sparring, the online entry opens the create/join dialog. The client also accepts a room query parameter for invitation links.
 3. JSON POST endpoints /api/create and /api/join establish a room and a private player token. The client stores its session in sessionStorage.
+   After joining, both players submit a roll action in the dice phase. The server rolls 1–6 per player; ties reset both dice for another round. The higher roll determines first draft pick and first combat turn. Dice results remain in room snapshots for reconnects.
 4. /api/state polls state (normally every 1.2 seconds). /api/action submits an action ID and expected revision with authentication.
 5. rooms.mjs validates the room phase and player, then calls the engine for combat. The client applies the returned snapshot and maps its own side to the bottom.
 6. The server ticks room timers every second. /health returns a basic liveness response, not a full gameplay test.
