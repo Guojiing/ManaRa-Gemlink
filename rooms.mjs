@@ -1,0 +1,35 @@
+import {randomBytes,randomInt,timingSafeEqual} from 'node:crypto';
+import {Engine} from './engine.mjs';
+const HEROES=['lyra','kai','tala','bramble','shiro','viper','nyx','ignis','luna','goldric','rip'];
+const token=()=>randomBytes(32).toString('base64url');
+const code=()=>Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(31)]).join('');
+const fail=msg=>{throw Object.assign(new Error(msg),{status:400})};
+export class Rooms{
+ constructor({now=Date.now,max=8}={}){this.now=now;this.max=max;this.rooms=new Map()}
+ create(name){this.sweep();if(this.rooms.size>=this.max)fail('ห้องเต็ม กรุณาลองใหม่ภายหลัง');let id;do{id=code()}while(this.rooms.has(id));const t=this.now();const r={code:id,created:t,updated:t,phase:'waiting',players:[this.player(name),null],teams:[[],[]],duos:[[],[]],turn:randomInt(2),revision:0,deadline:t+900000,engine:null,busy:false,lastIds:new Map()};r.first=r.turn;this.rooms.set(id,r);return this.result(r,0)}
+ player(name){if(typeof name!=='string'||!name.trim()||name.trim().length>24)fail('กรอกชื่อ 1–24 ตัวอักษร');return {name:name.trim(),token:token(),seen:this.now()}}
+ get(id){if(typeof id!=='string'||!/^[A-Z2-9]{6}$/.test(id))fail('รหัสห้องไม่ถูกต้อง');const r=this.rooms.get(id);if(!r)fail('ไม่พบห้อง หรือห้องหมดอายุ');return r}
+ join(id,name){const r=this.get(id);if(r.phase!=='waiting'||r.players[1])fail('ห้องนี้เต็มแล้ว');r.players[1]=this.player(name);r.phase='draft';r.revision++;r.updated=this.now();return this.result(r,1)}
+ auth(r,t){if(typeof t!=='string')fail('สิทธิ์เข้าห้องไม่ถูกต้อง');const i=r.players.findIndex(p=>p&&p.token.length===t.length&&timingSafeEqual(Buffer.from(p.token),Buffer.from(t)));if(i<0)fail('สิทธิ์เข้าห้องไม่ถูกต้อง');return i}
+ result(r,side){return {token:r.players[side].token,side,room:this.view(r,side)}}
+ view(r,side){return {code:r.code,side,phase:r.phase,players:r.players.map(p=>p?{name:p.name,connected:this.now()-p.seen<10000}:null),teams:r.teams,duos:r.duos,first:r.first,turn:r.turn,revision:r.revision,deadline:r.deadline,serverNow:this.now(),winner:r.winner??null,reason:r.reason||'',battle:r.battle||null}}
+ async poll(id,t){const r=this.get(id),side=this.auth(r,t);r.players[side].seen=this.now();await this.tick(r);return this.view(r,side)}
+ async action(id,t,body){const r=this.get(id),side=this.auth(r,t);r.players[side].seen=this.now();await this.tick(r);if(r.busy)fail('กำลังประมวลผล กรุณารอสักครู่');if(typeof body.id!=='string'||body.id.length>80||!body.id)fail('คำสั่งไม่ถูกต้อง');const dedup=side+':'+body.id;if(r.lastIds.has(dedup))return this.view(r,side);if(body.revision!==r.revision)fail('สถานะเปลี่ยนแล้ว กรุณาลองอีกครั้ง');const a=body.action;if(!a||typeof a.type!=='string')fail('คำสั่งไม่ถูกต้อง');r.busy=true;
+ try{
+ if(a.type==='leave'){r.phase='ended';r.winner=r.players[1]?1-side:null;r.reason='ผู้เล่นออกจากห้อง';}
+ else if(r.phase==='draft'){
+ if(a.type!=='pick'||r.turn!==side||!HEROES.includes(a.hero)||r.teams.flat().includes(a.hero)||r.teams[side].length>=4)fail('เลือกฮีโร่นี้ไม่ได้ หรือยังไม่ถึงตาคุณ');r.teams[side].push(a.hero);r.turn=1-side;if(r.teams.every(x=>x.length===4))r.phase='duo';
+ }else if(r.phase==='duo'){
+ if(a.type!=='duos'||r.duos[side].length||!Array.isArray(a.keys)||a.keys.length!==2)fail('เลือก Duo 2 ท่า');const ids=a.keys.flatMap(k=>typeof k==='string'?k.split('|'):[]);if(ids.length!==4||new Set(ids).size!==4||ids.some(h=>!r.teams[side].includes(h))||a.keys.some(k=>k!==k.split('|').sort().join('|')))fail('คู่ Duo ต้องอยู่ในทีมและห้ามซ้ำ');r.duos[side]=a.keys.slice();if(r.duos.every(x=>x.length===2)){r.engine=new Engine();r.battle=await r.engine.start(r.teams,r.duos,r.first);r.phase='battle';r.turn=r.battle.turn;r.deadline=this.now()+30000;}
+ }else if(r.phase==='battle'){
+ if(r.players.some(p=>this.now()-p.seen>=10000))fail('รอเพื่อนกลับเข้าห้อง');if(r.turn!==side)fail('ยังไม่ถึงเทิร์นคุณ');if(!['move','ult','duo'].includes(a.type))fail('คำสั่งไม่ถูกต้อง');r.battle=await r.engine.action(a);r.turn=r.battle.turn;if(a.type==='move')r.deadline=this.now()+30000;if(r.battle.ending){r.phase='ended';r.winner=r.battle.winner;r.reason='จบการแข่งขัน';}
+ }else fail('ห้องยังไม่พร้อม หรือจบแล้ว');
+ r.revision++;r.updated=this.now();r.lastIds.set(dedup,true);if(r.lastIds.size>200)r.lastIds.delete(r.lastIds.keys().next().value);return this.view(r,side);
+ }finally{r.busy=false}}
+ async tick(r){if(r.busy||r.phase==='ended')return;const now=this.now();const absent=r.players.map((p,i)=>p&&now-p.seen>=10000?i:-1).filter(i=>i>=0);
+ if(absent.length){if(!r.disconnected){r.disconnected=now;r.remaining=Math.max(0,r.deadline-now)}if(absent.some(i=>now-r.players[i].seen>=90000)){r.phase='ended';r.winner=absent.length===1?1-absent[0]:null;r.reason='ขาดการเชื่อมต่อเกิน 90 วินาที';r.revision++;r.updated=now;}return}
+ if(r.disconnected){r.deadline=now+(r.remaining||30000);delete r.disconnected;r.revision++}
+ if(r.phase==='battle'&&now>=r.deadline){r.busy=true;try{r.battle=await r.engine.action({type:'timeout'});r.turn=r.battle.turn;r.deadline=now+30000;r.revision++;r.updated=now;if(r.battle.ending){r.phase='ended';r.winner=r.battle.winner;r.reason='จบการแข่งขัน';}}finally{r.busy=false}}
+ }
+ sweep(){for(const [k,r] of this.rooms){if(!r.busy&&((r.phase==='ended'&&this.now()-r.updated>300000)||(r.phase!=='battle'&&this.now()-r.updated>900000)||(r.players.every(p=>!p||this.now()-p.seen>120000))))this.rooms.delete(k)}}
+}

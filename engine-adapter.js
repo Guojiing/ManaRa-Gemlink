@@ -1,0 +1,30 @@
+// Presentation is disabled only in the server's isolated copy of the original engine.
+for(const name of ['draw','bg','music','sfx','swapS','badS','clearS','healS','coinS','hitS','hurtS','deadFx','hurtFx','fxDraw','burst','fl','showCombo','ultS','readyS','show','M','cm','fitBoard','applyLang','trA','showCharBubble','showBubbleOnReady','showImmunityBubble'])window[name]=()=>{};
+window.sl=async()=>{};window.banner=async()=>{};window.cutin=async()=>{};window.bcut=async()=>{};
+window.GChat=null;window.relGet=()=>75;
+SV.effects=false;SV.lang='th';
+const serverLogs=[];window.log=text=>{serverLogs.push(String(text));if(serverLogs.length>60)serverLogs.shift()};
+ManaArena.chat=()=>{};ManaArena.aiTurn=async()=>{busy=false};
+ManaArena.finish=winner=>{ManaArena.ending=true;ManaArena.winner=winner;busy=false};
+async function serverStart({teams,duos,first}){
+ const A=ManaArena;A.phase='ready';A.teams=teams;A.duos=duos;A.diceFirst=first;A.mode='normal';A.modeConfig={level:10,ultLv:3,startHP:100,dmgMul:1};
+ await arenaStartBattle();busy=false;
+}
+async function serverAction(a){
+ const A=ManaArena;if(A.ending)throw Error('Match finished');if(busy)throw Error('Busy');
+ if(a.type==='forfeit'){A.finish(1-A.turn);return}
+ if(a.type==='timeout'){const mv=A.debug.bestMove();if(!mv)throw Error('No legal move');a={type:'move',cells:mv}}
+ if(Number.isInteger(a.target)){if(a.target<0||a.target>3||st.Es[a.target].hp<=0)throw Error('Invalid target');st.E=st.Es[a.target]}
+ if(a.type==='move'){
+ const v=a.cells;if(!Array.isArray(v)||v.length!==4||!v.every(x=>Number.isInteger(x)&&x>=0&&x<8)||Math.abs(v[0]-v[2])+Math.abs(v[1]-v[3])!==1)throw Error('Invalid move');
+ if(LK[v[0]][v[1]]||LK[v[2]][v[3]]||G[v[0]][v[1]]<0||G[v[2]][v[3]]<0)throw Error('Blocked cell');
+ sw(...v);const valid=matches().cells.size>0;sw(...v);if(!valid)throw Error('No match');A.aiMoving=true;try{await A.move(...v)}finally{A.aiMoving=false}
+ }else if(a.type==='ult'){
+ if(!Number.isInteger(a.hero)||a.hero<0||a.hero>3||st.hh[a.hero]<=0||H[SV.team[a.hero]][2]<0||st.ch[a.hero]<getUltCharge(SV.team[a.hero]))throw Error('Ultimate not ready');A.aiCasting=true;try{await ult(a.hero);await A.check()}finally{A.aiCasting=false}
+ }else if(a.type==='duo'){
+ if(typeof a.key!=='string'||!A.duos[A.turn].includes(a.key))throw Error('Invalid duo');const pair=a.key.split('|');if(!duoUseStatus(...pair).ok)throw Error('Duo not ready');A.aiCasting=true;try{await duoFire(...pair)}finally{A.aiCasting=false}
+ }else throw Error('Unknown action');busy=false;
+}
+function serverSnapshot(){
+ const A=ManaArena;return {teams:A.teams,duos:A.duos,turn:A.turn,round:A.round,ending:A.ending,winner:A.winner??null,G,S,P,LK,states:A.states.map(s=>{const o={};for(const k of Object.keys(s)){if(['Es','E'].includes(k))continue;const v=s[k];o[k]=v instanceof Set?{__set:[...v]}:v}return o}),logs:serverLogs.slice(),legalMoves:findMoves().map(([a,b])=>[a/8|0,a%8,b/8|0,b%8])};
+}
