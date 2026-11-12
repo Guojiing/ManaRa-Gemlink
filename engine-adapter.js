@@ -2,9 +2,15 @@
 for(const name of ['draw','bg','music','sfx','swapS','badS','clearS','healS','coinS','hitS','hurtS','deadFx','hurtFx','fxDraw','burst','fl','showCombo','ultS','readyS','show','M','cm','fitBoard','applyLang','trA','showCharBubble','showBubbleOnReady','showImmunityBubble'])window[name]=()=>{};
 window.sl=async()=>{};window.banner=async()=>{};window.cutin=async()=>{};window.bcut=async()=>{};
 // Presentation timeline: cut-ins are not drawn on the server, but each cast is recorded so both clients can replay the same animation.
-const FX_MS={ult:3200,duo:3700,cap:9000},fxLog=[];let fxSeq=0,fxCur=null;
+const FX_MS={ult:3200,duo:3700,frame:150,pop:220,swap:120,cap:12000},fxLog=[];let fxSeq=0,fxCur=null;
 const fxRec=ev=>{if(fxCur)fxCur.push(ev)};
 window.cutin=async id=>{fxRec({k:'ult',id})};
+// Board effects: every board redraw becomes a compact frame (G/S/P/LK as strings); swap, clear, combo and pop calls are recorded in order.
+const fxGrid=(M,f)=>M.map(r=>r.map(f).join('')).join('');
+window.draw=()=>{if(!fxCur)return;const f={k:'f',g:fxGrid(G,t=>t>=0?String(t):t===-1?'h':'.'),s:fxGrid(S,v=>String(v||0))};if(P.some(r=>r.some(v=>v)))f.p=fxGrid(P,v=>v?'1':'0');if(LK.some(r=>r.some(v=>v>0)))f.l=fxGrid(LK,v=>String(Math.min(9,v|0)));const l=fxCur.findLast(e=>e.k==='f');if(l&&l.g===f.g&&l.s===f.s&&l.p===f.p&&l.l===f.l)return;fxCur.push(f)};
+window.swapS=()=>fxRec({k:'swap'});window.clearS=ch=>fxRec({k:'clr',ch});window.showCombo=(ch,mult)=>fxRec({k:'combo',ch,mult});
+for(let i=0;i<R*C;i++)bd.children[i].classList={add:c=>{if(c==='pop')fxRec({k:'pop',x:i,t:G[i/C|0][i%C],s:S[i/C|0][i%C]})},remove(){},toggle(){},contains:()=>true};
+function fxMs(ev){let t=0,pop=false;for(const e of ev){if(e.k==='pop'){if(!pop)t+=FX_MS.pop;pop=true;continue}pop=false;t+=FX_MS[e.k==='f'?'frame':e.k]||0}return Math.min(FX_MS.cap,t)}
 window.GChat=null;window.relGet=()=>75;
 SV.effects=false;SV.lang='th';
 const serverLogs=[];window.log=text=>{serverLogs.push(String(text));if(serverLogs.length>60)serverLogs.shift()};
@@ -15,7 +21,7 @@ async function serverStart({teams,duos,first}){
  await arenaStartBattle();busy=false;
 }
 async function serverAction(a){
- fxCur=[];try{await serverActionInner(a)}finally{const ev=fxCur;fxCur=null;if(ev.length){fxSeq++;fxLog.push({seq:fxSeq,ev,ms:Math.min(FX_MS.cap,ev.reduce((t,e)=>t+(FX_MS[e.k]||0),0))});while(fxLog.length>6)fxLog.shift()}}
+ fxCur=[];try{await serverActionInner(a)}finally{const ev=fxCur;fxCur=null;if(ev.length){fxSeq++;fxLog.push({seq:fxSeq,ev,ms:fxMs(ev)});while(fxLog.length>6)fxLog.shift()}}
 }
 async function serverActionInner(a){
  const A=ManaArena;if(A.ending)throw Error('Match finished');if(busy)throw Error('Busy');
