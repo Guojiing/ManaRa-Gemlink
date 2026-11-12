@@ -25,6 +25,7 @@ This is a compact source map, not a substitute for reading the affected implemen
 3. JSON POST endpoints /api/create and /api/join establish a room and a private player token. The client stores its session in sessionStorage.
    After joining, both players submit a roll action in the dice phase. The server rolls 1–6 per player; ties reset both dice for another round. The higher roll determines first draft pick and first combat turn. Dice results remain in room snapshots for reconnects.
 4. /api/state polls state (normally every 1.2 seconds). /api/action submits an action ID and expected revision with authentication.
+   Ultimate and Duo casts are recorded by engine-adapter.js as a short `battle.fx` timeline (last 6 batches, stamped by rooms.mjs). Both clients replay the same cut-ins from it, with a Skip button, before drawing the new snapshot; the server adds the animation time to the running turn timer so it is not charged to the player. Per-hit numbers and opponent buff/debuff icons are derived client-side from snapshot differences.
 5. rooms.mjs validates the room phase and player, then calls the engine for combat. The client applies the returned snapshot and maps its own side to the bottom.
 6. The server ticks room timers every second. /health returns a basic liveness response, not a full gameplay test.
 
