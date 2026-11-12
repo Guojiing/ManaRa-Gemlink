@@ -19,3 +19,12 @@ test('Duo selection disables conflicts, keeps selected cards removable, restores
  c.SV.lang='en';c.onlineDuo('a|b');assert.match(root.innerHTML,/Shares a hero/);
  const css=readFileSync(new URL('../public/online.css',import.meta.url),'utf8');assert.match(css,/\.online-duo\.unavailable:disabled\{opacity:\.35/);
 });
+test('Draft phase hides the dice panel, shows the roll winner banner and an Option button',()=>{
+ const {context:c,root}=client();
+ c.ManaOnline.room={code:'ABC234',phase:'draft',players:[{name:'A'},{name:'B'}],teams:[[],[]],duos:[[],[]],dice:[3,5],first:1,turn:1};
+ c.onlineDuo('a|b');
+ assert.doesNotMatch(root.innerHTML,/online-dice-pair/);
+ assert.match(root.innerHTML,/online-winner-banner/);
+ assert.match(root.innerHTML,/onlineOptions\(\)/);
+});
+
