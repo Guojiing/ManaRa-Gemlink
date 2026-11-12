@@ -25,7 +25,7 @@ test('server dice: tie reroll, authentication, duplicate roll, reconnect and fir
  r=await act(1,'first-pick',{type:'pick',hero:'lyra'});assert.deepEqual(r.teams[1],['lyra']);
 });
 
-test('Ultimate and Duo casts are recorded for both clients and do not spend the turn timer',async()=>{
+test('Ultimate, Duo and board animations are recorded for both clients and do not spend the turn timer',async()=>{
  let now=500000;const t=await ready({now:()=>now}),room=t.rooms.get(t.code),side=t.r.turn,vm=await import('node:vm');
  assert.deepEqual(t.r.battle.fx,{seq:0,log:[]});const tg=x=>x.battle.states[1-side].hh.findIndex(h=>h>0);
  vm.runInContext(`ManaArena.states[0].ch=[9999,9999,9999,9999];ManaArena.states[1].ch=[9999,9999,9999,9999]`,room.engine.ctx);
@@ -37,9 +37,13 @@ test('Ultimate and Duo casts are recorded for both clients and do not spend the 
  assert.equal(room.deadline,before+r.battle.fx.log[0].ms,'ult animation time is added to the running turn timer');
  const key=duos[side][0];vm.runInContext(`(()=>{const k=ManaArena.states[${side}].duoState;Object.keys(k).forEach(x=>k[x].pct=100)})()`,room.engine.ctx);
  const dl=room.deadline;r=await t.action(side,{type:'duo',key,target:tg(r)});
- const ev=r.battle.fx.log.at(-1);assert.equal(r.battle.fx.seq,2);assert.deepEqual(ev.ev,[{k:'duo',a:key.split('|')[0],b:key.split('|')[1]}]);assert.equal(room.deadline,dl+ev.ms);
+ const ev=r.battle.fx.log.at(-1);assert.equal(r.battle.fx.seq,2);assert.deepEqual(ev.ev.filter(e=>e.k==='duo'),[{k:'duo',a:key.split('|')[0],b:key.split('|')[1]}]);assert.equal(ev.ev[0].k,'duo','the cut-in is replayed before the board effects');assert.equal(room.deadline,dl+ev.ms);
  assert.equal(r.battle.fx.log.length,2);assert.equal((await t.rooms.poll(t.code,t.p[1-side].token)).battle.fx.seq,2,'opponent receives the same timeline');
  const rev=r.revision,at=now;const mv=r.battle.legalMoves[0];now+=5000;r=await t.action(side,{type:'move',cells:mv,target:tg(r)});
- assert.equal(r.battle.fx.seq,2,'a plain move records no animation');assert.equal(room.deadline,now+30000,'a move restarts a full 30s turn');assert.ok(r.revision>rev&&at<now);
+ const mvFx=r.battle.fx.log.at(-1);assert.equal(r.battle.fx.seq,3,'a move records its board animation');
+ const kinds=new Set(mvFx.ev.map(e=>e.k));for(const k of ['swap','f','clr','pop'])assert.ok(kinds.has(k),'board event '+k);
+ const fr=mvFx.ev.find(e=>e.k==='f');assert.equal(fr.g.length,64);assert.equal(fr.s.length,64);assert.match(fr.g,/^[0-4h.]+$/);
+ assert.ok(mvFx.ev.filter(e=>e.k==='pop').every(e=>e.x>=0&&e.x<64&&e.t>=0&&e.t<5));assert.ok(mvFx.ms>0&&mvFx.ms<=12000);
+ assert.equal(room.deadline,now+30000+mvFx.ms,'a move restarts a full 30s turn plus its animation time');assert.ok(r.revision>rev&&at<now);
 });
 
