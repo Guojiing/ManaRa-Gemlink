@@ -32,12 +32,12 @@ test('Ultimate, Duo and board animations are recorded for both clients and do no
  const before=room.deadline;now+=1000;
  let r=await t.action(side,{type:'ult',hero:0,target:0});
  assert.equal(r.turn,side);assert.equal(r.battle.fx.seq,1);
- assert.equal(r.battle.fx.log[0].ev[0].k,'ult');assert.ok(teams[side].includes(r.battle.fx.log[0].ev[0].id));
+ const ultEv=r.battle.fx.log[0].ev.find(e=>e.k==='ult');assert.ok(ultEv&&teams[side].includes(ultEv.id));const say=r.battle.fx.log[0].ev.find(e=>e.k==='chat');assert.ok(say&&say.e==='ult'&&say.id===ultEv.id&&teams[1-side].includes(say.t),'the speaker and target are chosen once by the server');
  assert.equal(r.battle.fx.log[0].at,now);assert.ok(r.battle.fx.log[0].ms>=3000);
  assert.equal(room.deadline,before+r.battle.fx.log[0].ms,'ult animation time is added to the running turn timer');
  const key=duos[side][0];vm.runInContext(`(()=>{const k=ManaArena.states[${side}].duoState;Object.keys(k).forEach(x=>k[x].pct=100)})()`,room.engine.ctx);
- const dl=room.deadline;r=await t.action(side,{type:'duo',key,target:tg(r)});
- const ev=r.battle.fx.log.at(-1);assert.equal(r.battle.fx.seq,2);assert.deepEqual(ev.ev.filter(e=>e.k==='duo'),[{k:'duo',a:key.split('|')[0],b:key.split('|')[1]}]);assert.equal(ev.ev[0].k,'duo','the cut-in is replayed before the board effects');assert.equal(room.deadline,dl+ev.ms);
+ vm.runInContext('chatLast[0]=0;chatLast[1]=0',room.engine.ctx);const dl=room.deadline;r=await t.action(side,{type:'duo',key,target:tg(r)});
+ const ev=r.battle.fx.log.at(-1);assert.equal(r.battle.fx.seq,2);assert.deepEqual(ev.ev.filter(e=>e.k==='duo'),[{k:'duo',a:key.split('|')[0],b:key.split('|')[1]}]);assert.ok(ev.ev.some(e=>e.k==='chat'&&e.e==='duo'&&e.id===key.split('|')[0]&&e.t===key.split('|')[1]),'duo chat names the partner');assert.ok(ev.ev.findIndex(e=>e.k==='duo')<ev.ev.findIndex(e=>e.k==='f'),'the cut-in is replayed before the board effects');assert.equal(room.deadline,dl+ev.ms);
  assert.equal(r.battle.fx.log.length,2);assert.equal((await t.rooms.poll(t.code,t.p[1-side].token)).battle.fx.seq,2,'opponent receives the same timeline');
  const rev=r.revision,at=now;const mv=r.battle.legalMoves[0];now+=5000;r=await t.action(side,{type:'move',cells:mv,target:tg(r)});
  const mvFx=r.battle.fx.log.at(-1);assert.equal(r.battle.fx.seq,3,'a move records its board animation');
