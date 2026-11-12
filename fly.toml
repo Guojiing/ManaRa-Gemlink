@@ -1,9 +1,9 @@
-# fly.toml app configuration file generated for manara-gemlink-tactics on 2026-11-12T01:16:08Z
+# fly.toml app configuration file generated for manara-gemlink on 2026-11-12T02:08:15Z
 #
 # See https://fly.io/docs/reference/configuration/ for information about how to use this file.
 #
 
-app = 'manara-gemlink-tactics'
+app = 'manara-gemlink'
 primary_region = 'sin'
 
 [build]
