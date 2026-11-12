@@ -1,6 +1,10 @@
 // Presentation is disabled only in the server's isolated copy of the original engine.
 for(const name of ['draw','bg','music','sfx','swapS','badS','clearS','healS','coinS','hitS','hurtS','deadFx','hurtFx','fxDraw','burst','fl','showCombo','ultS','readyS','show','M','cm','fitBoard','applyLang','trA','showCharBubble','showBubbleOnReady','showImmunityBubble'])window[name]=()=>{};
 window.sl=async()=>{};window.banner=async()=>{};window.cutin=async()=>{};window.bcut=async()=>{};
+// Presentation timeline: cut-ins are not drawn on the server, but each cast is recorded so both clients can replay the same animation.
+const FX_MS={ult:3200,duo:3700,cap:9000},fxLog=[];let fxSeq=0,fxCur=null;
+const fxRec=ev=>{if(fxCur)fxCur.push(ev)};
+window.cutin=async id=>{fxRec({k:'ult',id})};
 window.GChat=null;window.relGet=()=>75;
 SV.effects=false;SV.lang='th';
 const serverLogs=[];window.log=text=>{serverLogs.push(String(text));if(serverLogs.length>60)serverLogs.shift()};
@@ -11,6 +15,9 @@ async function serverStart({teams,duos,first}){
  await arenaStartBattle();busy=false;
 }
 async function serverAction(a){
+ fxCur=[];try{await serverActionInner(a)}finally{const ev=fxCur;fxCur=null;if(ev.length){fxSeq++;fxLog.push({seq:fxSeq,ev,ms:Math.min(FX_MS.cap,ev.reduce((t,e)=>t+(FX_MS[e.k]||0),0))});while(fxLog.length>6)fxLog.shift()}}
+}
+async function serverActionInner(a){
  const A=ManaArena;if(A.ending)throw Error('Match finished');if(busy)throw Error('Busy');
  if(a.type==='forfeit'){A.finish(1-A.turn);return}
  if(a.type==='timeout'){const mv=A.debug.bestMove();if(!mv)throw Error('No legal move');a={type:'move',cells:mv}}
@@ -22,9 +29,9 @@ async function serverAction(a){
  }else if(a.type==='ult'){
  if(!Number.isInteger(a.hero)||a.hero<0||a.hero>3||st.hh[a.hero]<=0||H[SV.team[a.hero]][2]<0||st.ch[a.hero]<getUltCharge(SV.team[a.hero]))throw Error('Ultimate not ready');A.aiCasting=true;try{await ult(a.hero);await A.check()}finally{A.aiCasting=false}
  }else if(a.type==='duo'){
- if(typeof a.key!=='string'||!A.duos[A.turn].includes(a.key))throw Error('Invalid duo');const pair=a.key.split('|');if(!duoUseStatus(...pair).ok)throw Error('Duo not ready');A.aiCasting=true;try{await duoFire(...pair)}finally{A.aiCasting=false}
+ if(typeof a.key!=='string'||!A.duos[A.turn].includes(a.key))throw Error('Invalid duo');const pair=a.key.split('|');if(!duoUseStatus(...pair).ok)throw Error('Duo not ready');fxRec({k:'duo',a:pair[0],b:pair[1]});A.aiCasting=true;try{await duoFire(...pair)}finally{A.aiCasting=false}
  }else throw Error('Unknown action');busy=false;
 }
 function serverSnapshot(){
- const A=ManaArena;return {teams:A.teams,duos:A.duos,turn:A.turn,round:A.round,ending:A.ending,winner:A.winner??null,G,S,P,LK,states:A.states.map(s=>{const o={};for(const k of Object.keys(s)){if(['Es','E'].includes(k))continue;const v=s[k];o[k]=v instanceof Set?{__set:[...v]}:v}return o}),logs:serverLogs.slice(),legalMoves:findMoves().map(([a,b])=>[a/8|0,a%8,b/8|0,b%8])};
+ const A=ManaArena;return {fx:{seq:fxSeq,log:fxLog.map(e=>({seq:e.seq,ev:e.ev,ms:e.ms}))},teams:A.teams,duos:A.duos,turn:A.turn,round:A.round,ending:A.ending,winner:A.winner??null,G,S,P,LK,states:A.states.map(s=>{const o={};for(const k of Object.keys(s)){if(['Es','E'].includes(k))continue;const v=s[k];o[k]=v instanceof Set?{__set:[...v]}:v}return o}),logs:serverLogs.slice(),legalMoves:findMoves().map(([a,b])=>[a/8|0,a%8,b/8|0,b%8])};
 }

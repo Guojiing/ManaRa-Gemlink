@@ -29,15 +29,16 @@ export class Rooms{
  }else if(r.phase==='duo'){
  if(a.type!=='duos'||r.duos[side].length||!Array.isArray(a.keys)||a.keys.length!==2)fail('เลือก Duo 2 ท่า');const ids=a.keys.flatMap(k=>typeof k==='string'?k.split('|'):[]);if(ids.length!==4||new Set(ids).size!==4||ids.some(h=>!r.teams[side].includes(h))||a.keys.some(k=>k!==k.split('|').sort().join('|')))fail('คู่ Duo ต้องอยู่ในทีมและห้ามซ้ำ');r.duos[side]=a.keys.slice();if(r.duos.every(x=>x.length===2)){r.engine=new Engine();r.battle=await r.engine.start(r.teams,r.duos,r.first);r.phase='battle';r.turn=r.battle.turn;r.deadline=this.now()+30000;}
  }else if(r.phase==='battle'){
- if(r.players.some(p=>this.now()-p.seen>=10000))fail('รอเพื่อนกลับเข้าห้อง');if(r.turn!==side)fail('ยังไม่ถึงเทิร์นคุณ');if(!['move','ult','duo'].includes(a.type))fail('คำสั่งไม่ถูกต้อง');r.battle=await r.engine.action(a);r.turn=r.battle.turn;if(a.type==='move')r.deadline=this.now()+30000;if(r.battle.ending){r.phase='ended';r.winner=r.battle.winner;r.reason='จบการแข่งขัน';}
+ if(r.players.some(p=>this.now()-p.seen>=10000))fail('รอเพื่อนกลับเข้าห้อง');if(r.turn!==side)fail('ยังไม่ถึงเทิร์นคุณ');if(!['move','ult','duo'].includes(a.type))fail('คำสั่งไม่ถูกต้อง');r.battle=await r.engine.action(a);const fxMs=this.stamp(r);r.turn=r.battle.turn;if(a.type==='move')r.deadline=this.now()+30000+fxMs;else r.deadline+=fxMs;if(r.battle.ending){r.phase='ended';r.winner=r.battle.winner;r.reason='จบการแข่งขัน';}
  }else fail('ห้องยังไม่พร้อม หรือจบแล้ว');
  r.revision++;r.updated=this.now();r.lastIds.set(dedup,true);if(r.lastIds.size>200)r.lastIds.delete(r.lastIds.keys().next().value);return this.view(r,side);
  }finally{r.busy=false}}
  async tick(r){if(r.busy||r.phase==='ended')return;const now=this.now();const absent=r.players.map((p,i)=>p&&now-p.seen>=10000?i:-1).filter(i=>i>=0);
  if(absent.length){if(!r.disconnected){r.disconnected=now;r.remaining=Math.max(0,r.deadline-now)}if(absent.some(i=>now-r.players[i].seen>=90000)){r.phase='ended';r.winner=absent.length===1?1-absent[0]:null;r.reason='ขาดการเชื่อมต่อเกิน 90 วินาที';r.revision++;r.updated=now;}return}
  if(r.disconnected){r.deadline=now+(r.remaining||30000);delete r.disconnected;r.revision++}
- if(r.phase==='battle'&&now>=r.deadline){r.busy=true;try{r.battle=await r.engine.action({type:'timeout'});r.turn=r.battle.turn;r.deadline=now+30000;r.revision++;r.updated=now;if(r.battle.ending){r.phase='ended';r.winner=r.battle.winner;r.reason='จบการแข่งขัน';}}finally{r.busy=false}}
+ if(r.phase==='battle'&&now>=r.deadline){r.busy=true;try{r.battle=await r.engine.action({type:'timeout'});r.turn=r.battle.turn;r.deadline=now+30000+this.stamp(r);r.revision++;r.updated=now;if(r.battle.ending){r.phase='ended';r.winner=r.battle.winner;r.reason='จบการแข่งขัน';}}finally{r.busy=false}}
  }
+ stamp(r){const f=r.battle&&r.battle.fx;if(!f)return 0;r.fxAt=r.fxAt||{};let fresh=0;for(const e of f.log){if(r.fxAt[e.seq]==null){r.fxAt[e.seq]=this.now();fresh+=e.ms}e.at=r.fxAt[e.seq]}return fresh}
  sweep(){for(const [k,r] of this.rooms){if(!r.busy&&((r.phase==='ended'&&this.now()-r.updated>300000)||(r.phase!=='battle'&&this.now()-r.updated>900000)||(r.players.every(p=>!p||this.now()-p.seen>120000))))this.rooms.delete(k)}}
 }
 
