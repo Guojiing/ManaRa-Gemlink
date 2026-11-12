@@ -24,3 +24,22 @@ test('server dice: tie reroll, authentication, duplicate roll, reconnect and fir
  await assert.rejects(act(0,'wrong-first',{type:'pick',hero:'lyra'}));
  r=await act(1,'first-pick',{type:'pick',hero:'lyra'});assert.deepEqual(r.teams[1],['lyra']);
 });
+
+test('Ultimate and Duo casts are recorded for both clients and do not spend the turn timer',async()=>{
+ let now=500000;const t=await ready({now:()=>now}),room=t.rooms.get(t.code),side=t.r.turn,vm=await import('node:vm');
+ assert.deepEqual(t.r.battle.fx,{seq:0,log:[]});const tg=x=>x.battle.states[1-side].hh.findIndex(h=>h>0);
+ vm.runInContext(`ManaArena.states[0].ch=[9999,9999,9999,9999];ManaArena.states[1].ch=[9999,9999,9999,9999]`,room.engine.ctx);
+ const before=room.deadline;now+=1000;
+ let r=await t.action(side,{type:'ult',hero:0,target:0});
+ assert.equal(r.turn,side);assert.equal(r.battle.fx.seq,1);
+ assert.equal(r.battle.fx.log[0].ev[0].k,'ult');assert.ok(teams[side].includes(r.battle.fx.log[0].ev[0].id));
+ assert.equal(r.battle.fx.log[0].at,now);assert.ok(r.battle.fx.log[0].ms>=3000);
+ assert.equal(room.deadline,before+r.battle.fx.log[0].ms,'ult animation time is added to the running turn timer');
+ const key=duos[side][0];vm.runInContext(`(()=>{const k=ManaArena.states[${side}].duoState;Object.keys(k).forEach(x=>k[x].pct=100)})()`,room.engine.ctx);
+ const dl=room.deadline;r=await t.action(side,{type:'duo',key,target:tg(r)});
+ const ev=r.battle.fx.log.at(-1);assert.equal(r.battle.fx.seq,2);assert.deepEqual(ev.ev,[{k:'duo',a:key.split('|')[0],b:key.split('|')[1]}]);assert.equal(room.deadline,dl+ev.ms);
+ assert.equal(r.battle.fx.log.length,2);assert.equal((await t.rooms.poll(t.code,t.p[1-side].token)).battle.fx.seq,2,'opponent receives the same timeline');
+ const rev=r.revision,at=now;const mv=r.battle.legalMoves[0];now+=5000;r=await t.action(side,{type:'move',cells:mv,target:tg(r)});
+ assert.equal(r.battle.fx.seq,2,'a plain move records no animation');assert.equal(room.deadline,now+30000,'a move restarts a full 30s turn');assert.ok(r.revision>rev&&at<now);
+});
+
