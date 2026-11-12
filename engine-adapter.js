@@ -2,7 +2,7 @@
 for(const name of ['draw','bg','music','sfx','swapS','badS','clearS','healS','coinS','hitS','hurtS','deadFx','hurtFx','fxDraw','burst','fl','showCombo','ultS','readyS','show','M','cm','fitBoard','applyLang','trA','showCharBubble','showBubbleOnReady','showImmunityBubble'])window[name]=()=>{};
 window.sl=async()=>{};window.banner=async()=>{};window.cutin=async()=>{};window.bcut=async()=>{};
 // Presentation timeline: cut-ins are not drawn on the server, but each cast is recorded so both clients can replay the same animation.
-const FX_MS={ult:3200,duo:3700,frame:150,pop:220,swap:120,cap:12000},fxLog=[];let fxSeq=0,fxCur=null;
+const FX_MS={ult:3200,duo:3700,beast:3900,frame:150,pop:220,swap:120,cap:12000},fxLog=[];let fxSeq=0,fxCur=null;
 const fxRec=ev=>{if(fxCur)fxCur.push(ev)};
 window.cutin=async id=>{fxRec({k:'ult',id})};
 // Board effects: every board redraw becomes a compact frame (G/S/P/LK as strings); swap, clear, combo and pop calls are recorded in order.
@@ -10,11 +10,16 @@ const fxGrid=(M,f)=>M.map(r=>r.map(f).join('')).join('');
 window.draw=()=>{if(!fxCur)return;const f={k:'f',g:fxGrid(G,t=>t>=0?String(t):t===-1?'h':'.'),s:fxGrid(S,v=>String(v||0))};if(P.some(r=>r.some(v=>v)))f.p=fxGrid(P,v=>v?'1':'0');if(LK.some(r=>r.some(v=>v>0)))f.l=fxGrid(LK,v=>String(Math.min(9,v|0)));const l=fxCur.findLast(e=>e.k==='f');if(l&&l.g===f.g&&l.s===f.s&&l.p===f.p&&l.l===f.l)return;fxCur.push(f)};
 window.swapS=()=>fxRec({k:'swap'});window.clearS=ch=>fxRec({k:'clr',ch});window.showCombo=(ch,mult)=>fxRec({k:'combo',ch,mult});
 for(let i=0;i<R*C;i++)bd.children[i].classList={add:c=>{if(c==='pop')fxRec({k:'pop',x:i,t:G[i/C|0][i%C],s:S[i/C|0][i%C]})},remove(){},toggle(){},contains:()=>true};
+// Divine Beast summon: the cut-in is replayed by the clients; the 4x4 smash itself arrives as the usual pop events and board frames.
+const beastReal=window.beastCut;window.beastCut=async function(bb){fxRec({k:'beast'});return beastReal.apply(this,arguments)};
+// Character chat: the server picks speaker and target once (same rules as Sparring) so both players see the same line.
+const chatLast=[0,0];
+ManaArena.chat=(event,id,partner)=>{const A=ManaArena;if(!fxCur||A.ending)return;const now=Date.now(),side=id?A.teams.findIndex(t=>t.includes(id)):A.turn;if(side<0||(now-chatLast[side]<(event==='ult'||event==='duo'?3500:6500)&&event!=='start'))return;const living=A.teams[side].filter((x,j)=>A.states[side].hh[j]>0),rivals=A.teams[1-side].filter((x,j)=>A.states[1-side].hh[j]>0);if(!living.length||!rivals.length)return;id=id||living[Math.floor(Math.random()*living.length)];chatLast[side]=now;fxRec({k:'chat',e:event,id,p:partner||null,t:partner||rivals[Math.floor(Math.random()*rivals.length)]})};
 function fxMs(ev){let t=0,pop=false;for(const e of ev){if(e.k==='pop'){if(!pop)t+=FX_MS.pop;pop=true;continue}pop=false;t+=FX_MS[e.k==='f'?'frame':e.k]||0}return Math.min(FX_MS.cap,t)}
 window.GChat=null;window.relGet=()=>75;
 SV.effects=false;SV.lang='th';
 const serverLogs=[];window.log=text=>{serverLogs.push(String(text));if(serverLogs.length>60)serverLogs.shift()};
-ManaArena.chat=()=>{};ManaArena.aiTurn=async()=>{busy=false};
+ManaArena.aiTurn=async()=>{busy=false};
 ManaArena.finish=winner=>{ManaArena.ending=true;ManaArena.winner=winner;busy=false};
 async function serverStart({teams,duos,first}){
  const A=ManaArena;A.phase='ready';A.teams=teams;A.duos=duos;A.diceFirst=first;A.mode='normal';A.modeConfig={level:10,ultLv:3,startHP:100,dmgMul:1};
