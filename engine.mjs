@@ -14,7 +14,7 @@ export class Engine{
   for(const i of [0,3,15,17,18,19])try{vm.runInContext(scripts[i],this.ctx,{timeout:3000,filename:`game-script-${i}.js`})}catch(e){throw new Error(`Init ${i}: ${e.stack}`)}
   vm.runInContext(readFileSync(new URL('./engine-adapter.js',import.meta.url),'utf8'),this.ctx,{timeout:3000});
  }
- async start(teams,duos,first){this.ctx.input=JSON.parse(JSON.stringify({teams,duos,first}));await vm.runInContext('serverStart(input)',this.ctx,{timeout:3000});return this.snapshot();}
+ async start(teams,duos,first,config){this.ctx.input=JSON.parse(JSON.stringify({teams,duos,first,config}));await vm.runInContext('serverStart(input)',this.ctx,{timeout:3000});return this.snapshot();}
  async action(action){this.ctx.input=JSON.parse(JSON.stringify(action));await vm.runInContext('serverAction(input)',this.ctx,{timeout:3000});return this.snapshot();}
  snapshot(){return JSON.parse(vm.runInContext('JSON.stringify(serverSnapshot())',this.ctx,{timeout:3000}));}
  catalog(){return JSON.parse(vm.runInContext('JSON.stringify({heroes:Object.keys(H),duos:Object.keys(H).flatMap((a,i)=>Object.keys(H).slice(i+1).map(b=>({key:[a,b].sort().join("|"),...duoFor(a,b)})))})',this.ctx));}

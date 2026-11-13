@@ -1,8 +1,8 @@
 // Presentation is disabled only in the server's isolated copy of the original engine.
 for(const name of ['draw','bg','music','sfx','swapS','badS','clearS','healS','coinS','hitS','hurtS','deadFx','hurtFx','fxDraw','burst','fl','showCombo','ultS','readyS','show','M','cm','fitBoard','applyLang','trA','showCharBubble','showBubbleOnReady','showImmunityBubble'])window[name]=()=>{};
-window.sl=async()=>{};window.banner=async()=>{};window.cutin=async()=>{};window.bcut=async()=>{};
+window.sl=async()=>{};window.banner=async t=>{const m=/(?:Dice|เต๋า) (\d) vs (\d)/.exec(String(t));if(m)fxRec({k:'dice',d:[+m[1],+m[2]]})};window.cutin=async()=>{};window.bcut=async()=>{};
 // Presentation timeline: cut-ins are not drawn on the server, but each cast is recorded so both clients can replay the same animation.
-const FX_MS={ult:3200,duo:3700,beast:3900,frame:150,pop:220,swap:120,cap:12000},fxLog=[];let fxSeq=0,fxCur=null;
+const FX_MS={ult:3200,duo:3700,beast:3900,dice:900,frame:150,pop:220,swap:120,cap:12000},fxLog=[];let fxSeq=0,fxCur=null;
 const fxRec=ev=>{if(fxCur)fxCur.push(ev)};
 window.cutin=async id=>{fxRec({k:'ult',id})};
 // Board effects: every board redraw becomes a compact frame (G/S/P/LK as strings); swap, clear, combo and pop calls are recorded in order.
@@ -21,8 +21,8 @@ SV.effects=false;SV.lang='th';
 const serverLogs=[];window.log=text=>{serverLogs.push(String(text));if(serverLogs.length>60)serverLogs.shift()};
 ManaArena.aiTurn=async()=>{busy=false};
 ManaArena.finish=winner=>{ManaArena.ending=true;ManaArena.winner=winner;busy=false};
-async function serverStart({teams,duos,first}){
- const A=ManaArena;A.phase='ready';A.teams=teams;A.duos=duos;A.diceFirst=first;A.mode='normal';A.modeConfig={level:10,ultLv:3,startHP:100,dmgMul:1};
+async function serverStart({teams,duos,first,config}){
+ const A=ManaArena;A.phase='ready';A.teams=teams;A.duos=duos;A.diceFirst=first;A.mode=(config&&config.mode)||'normal';A.modeConfig=Object.assign({level:10,ultLv:3,startHP:100,dmgMul:1},config||{},{turnTimer:false,firstPick:'dice'});A.lockedHero=(config&&config.lockedHero)||null;
  await arenaStartBattle();busy=false;
 }
 async function serverAction(a){
@@ -38,9 +38,9 @@ async function serverActionInner(a){
  if(LK[v[0]][v[1]]||LK[v[2]][v[3]]||G[v[0]][v[1]]<0||G[v[2]][v[3]]<0)throw Error('Blocked cell');
  sw(...v);const valid=matches().cells.size>0;sw(...v);if(!valid)throw Error('No match');A.aiMoving=true;try{await A.move(...v)}finally{A.aiMoving=false}
  }else if(a.type==='ult'){
- if(!Number.isInteger(a.hero)||a.hero<0||a.hero>3||st.hh[a.hero]<=0||H[SV.team[a.hero]][2]<0||st.ch[a.hero]<getUltCharge(SV.team[a.hero]))throw Error('Ultimate not ready');A.aiCasting=true;try{await ult(a.hero);await A.check()}finally{A.aiCasting=false}
+ if(A.modeConfig.noUlt)throw Error('Ult is disabled');if(!Number.isInteger(a.hero)||a.hero<0||a.hero>3||st.hh[a.hero]<=0||H[SV.team[a.hero]][2]<0||st.ch[a.hero]<getUltCharge(SV.team[a.hero]))throw Error('Ultimate not ready');A.aiCasting=true;try{await ult(a.hero);await A.check()}finally{A.aiCasting=false}
  }else if(a.type==='duo'){
- if(typeof a.key!=='string'||!A.duos[A.turn].includes(a.key))throw Error('Invalid duo');const pair=a.key.split('|');if(!duoUseStatus(...pair).ok)throw Error('Duo not ready');fxRec({k:'duo',a:pair[0],b:pair[1]});A.aiCasting=true;try{await duoFire(...pair)}finally{A.aiCasting=false}
+ if(A.modeConfig.noDuo)throw Error('Duo is disabled');if(typeof a.key!=='string'||!A.duos[A.turn].includes(a.key))throw Error('Invalid duo');const pair=a.key.split('|');if(!duoUseStatus(...pair).ok)throw Error('Duo not ready');fxRec({k:'duo',a:pair[0],b:pair[1]});A.aiCasting=true;try{await duoFire(...pair)}finally{A.aiCasting=false}
  }else throw Error('Unknown action');busy=false;
 }
 function serverSnapshot(){

@@ -15,7 +15,7 @@ const server=http.createServer(async(req,res)=>{
  if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return reply(405,{error:'JSON POST required'});
  if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return reply(403,{error:'Origin rejected'});
  let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>4096)return reply(413,{error:'Request too large'})}const b=JSON.parse(raw||'{}');
- let result;if(url.pathname==='/api/create')result=rooms.create(b.name);else if(url.pathname==='/api/join')result=rooms.join(b.code,b.name);else if(url.pathname==='/api/state')result=await rooms.poll(b.code,b.token);else if(url.pathname==='/api/action')result=await rooms.action(b.code,b.token,b);else return reply(404,{error:'Not found'});reply(200,result);
+ let result;if(url.pathname==='/api/create')result=rooms.create(b.name,b.config);else if(url.pathname==='/api/join')result=rooms.join(b.code,b.name);else if(url.pathname==='/api/state')result=await rooms.poll(b.code,b.token);else if(url.pathname==='/api/action')result=await rooms.action(b.code,b.token,b);else return reply(404,{error:'Not found'});reply(200,result);
  }catch(e){reply(e.status||400,{error:e.status||e.name==='SyntaxError'?e.message:'ทำรายการไม่สำเร็จ กรุณาลองใหม่'});if(!e.status&&e.name!=='SyntaxError')console.error(e.stack)}
 });
 setInterval(()=>{rooms.sweep();for(const r of rooms.rooms.values())rooms.tick(r).catch(e=>console.error('Room tick failed',e));for(const [k,v] of limits)if(Date.now()-v.t>60000)limits.delete(k)},1000).unref();
