@@ -14,4 +14,5 @@
 #onlineLobby .online-heroes button{background:linear-gradient(rgba(20,14,32,.55),rgba(10,8,20,.70)),var(--arena-bg) center/cover}
 .online-rules{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0;font-size:12px}.online-chip{display:inline-block;background:#ffffff14;border:1px solid #ffffff2a;border-radius:999px;padding:2px 8px;font-size:11px}
 .online-box .online-rules{justify-content:center}
+.online-summary{margin:6px 0;font-size:13px;color:#e8d8b0}.online-result .online-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 
