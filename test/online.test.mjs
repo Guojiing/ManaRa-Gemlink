@@ -62,3 +62,15 @@ test('room rules: sanitised config, fixed first pick, banned hero, no-Duo start,
  const mv=r.battle.legalMoves[0];now+=3000;await act(r.turn,{type:'move',cells:mv,target:r.battle.states[1-r.turn].hh.findIndex(h=>h>0)});assert.ok(rooms.get(code).deadline-now>=10000,'a move restarts the 10s turn');
 });
 
+test('rematch: both players must accept, then the same room restarts with the same rules and a fresh game',async()=>{
+ const t=await ready({}),room=t.rooms.get(t.code),vm=await import('node:vm');
+ vm.runInContext('ManaArena.states[0].hh=ManaArena.states[0].hh.map(()=>0.5);ManaArena.states[1].hh=ManaArena.states[1].hh.map(()=>0.5)',room.engine.ctx);
+ for(let i=0;i<30&&t.r.phase==='battle';i++){const x=t.r,tg=x.battle.states[1-x.turn].hh.findIndex(h=>h>0);await t.action(x.turn,{type:'move',cells:x.battle.legalMoves[0],target:tg})}
+ assert.equal(t.r.phase,'ended');assert.deepEqual(t.r.rematch,[false,false]);assert.equal(t.r.game,1);
+ await t.action(0,{type:'rematch'});assert.deepEqual(t.r.rematch,[true,false],'one request does not restart the room');assert.equal(t.r.phase,'ended');
+ const cfg=JSON.stringify(t.r.config),rev=t.r.revision;await t.action(1,{type:'rematch'});
+ assert.equal(t.r.phase,'dice');assert.equal(t.r.game,2);assert.deepEqual(t.r.rematch,[false,false]);assert.deepEqual(t.r.teams,[[],[]]);assert.deepEqual(t.r.duos,[[],[]]);assert.equal(t.r.battle,null);assert.equal(t.r.winner,null);assert.equal(JSON.stringify(t.r.config),cfg);assert.ok(t.r.revision>rev);
+ await t.action(0,{type:'roll'});await t.action(1,{type:'roll'});assert.ok(['draft','dice'].includes(t.r.phase),'the dice start again');
+ await assert.rejects(()=>t.action(0,{type:'rematch'}),/./,'no rematch outside a finished match');
+});
+
