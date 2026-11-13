@@ -47,3 +47,18 @@ test('Ultimate, Duo and board animations are recorded for both clients and do no
  assert.equal(room.deadline,now+30000+mvFx.ms,'a move restarts a full 30s turn plus its animation time');assert.ok(r.revision>rev&&at<now);
 });
 
+test('room rules: sanitised config, fixed first pick, banned hero, no-Duo start, per-room turn time and disabled Ult/Duo',async()=>{
+ let now=700000;const rooms=new Rooms({now:()=>now}),made=rooms.create('Alice',{mode:'custom',level:9999,ultLv:'x',firstPick:'host',noDuo:true,noUlt:true,startHP:50,dmgMul:2,turnTimer:true,turnTime:10,lockedHero:'goldric',rules:['noDuo','hax','halfHP'],evil:true}),code=made.room.code;
+ const cfg=made.room.config;assert.deepEqual([cfg.level,cfg.ultLv,cfg.firstPick,cfg.noDuo,cfg.noUlt,cfg.startHP,cfg.dmgMul,cfg.turnTime,cfg.lockedHero,cfg.mode],[99,3,'host',true,true,50,2,10,'goldric','custom']);assert.deepEqual(cfg.rules,['noDuo','halfHP']);assert.equal('evil' in cfg,false);
+ assert.equal(rooms.create('X',{level:'abc',startHP:7,dmgMul:100,lockedHero:'nobody'}).room.config.startHP,100,'invalid values fall back to the defaults');
+ const joined=rooms.join(code,'Bob');assert.equal(joined.room.phase,'draft','a fixed first pick skips the dice');assert.equal(joined.room.first,0);assert.equal(joined.room.turn,0);
+ let r=joined.room,n=0;const act=async(side,a)=>{r=await rooms.action(code,[made,joined][side].token,{id:'r'+(++n),revision:r.revision,action:a});return r};
+ await assert.rejects(()=>act(0,{type:'pick',hero:'goldric'}),/./,'the banned hero cannot be picked');
+ while(r.phase==='draft'){const side=r.turn;await act(side,{type:'pick',hero:teams[side][r.teams[side].length]})}
+ assert.equal(r.phase,'battle','no Duo phase when Duo is disabled');assert.equal(r.deadline-now,10000,'the room turn time is used');
+ assert.ok(r.battle.states[0].hh.every(h=>h>0));
+ const vm=await import('node:vm');vm.runInContext('ManaArena.states[0].ch=[9999,9999,9999,9999];ManaArena.states[1].ch=[9999,9999,9999,9999]',rooms.get(code).engine.ctx);
+ await assert.rejects(()=>act(r.turn,{type:'ult',hero:0,target:0}),/./,'Ult is refused when disabled');
+ const mv=r.battle.legalMoves[0];now+=3000;await act(r.turn,{type:'move',cells:mv,target:r.battle.states[1-r.turn].hh.findIndex(h=>h>0)});assert.ok(rooms.get(code).deadline-now>=10000,'a move restarts the 10s turn');
+});
+
