@@ -9,6 +9,8 @@ export class Rooms{
  constructor({now=Date.now,max=8,rollDie=()=>randomInt(1,7)}={}){this.rollDie=rollDie;this.now=now;this.max=max;this.rooms=new Map()}
  create(name,config){this.sweep();if(this.rooms.size>=this.max)fail('ห้องเต็ม กรุณาลองใหม่ภายหลัง');let id;do{id=code()}while(this.rooms.has(id));const t=this.now();const r={code:id,created:t,updated:t,phase:'waiting',players:[this.player(name),null],teams:[[],[]],duos:[[],[]],turn:null,dice:[null,null],diceRound:1,lastTie:null,revision:0,deadline:t+900000,engine:null,busy:false,lastIds:new Map()};r.config=this.cfg(config);r.first=r.turn;this.rooms.set(id,r);return this.result(r,0)}
  cfg(c){c=c&&typeof c==='object'?c:{};const pick=(v,list,d)=>list.includes(Number(v))?Number(v):d;return {mode:['normal','variety','custom'].includes(c.mode)?c.mode:'normal',level:Math.max(1,Math.min(99,parseInt(c.level)||10)),ultLv:pick(c.ultLv,[1,2,3,4,5],3),firstPick:['host','guest'].includes(c.firstPick)?c.firstPick:'dice',noCombo:c.noCombo===true,noUlt:c.noUlt===true,noDuo:c.noDuo===true,diceTurn:c.diceTurn===true,turnTimer:c.turnTimer===true,turnTime:pick(c.turnTime,[10,20,30,45],20),startHP:pick(c.startHP,[50,75,100],100),dmgMul:pick(c.dmgMul,[0.5,1,1.5,2],1),lockedHero:HEROES.includes(c.lockedHero)?c.lockedHero:null,rules:Array.isArray(c.rules)?c.rules.filter(x=>RULES.includes(x)).slice(0,3):[]}}
+ reset(r){const t=this.now(),fixed=r.config.firstPick!=='dice';r.engine=null;r.battle=null;r.teams=[[],[]];r.duos=[[],[]];r.dice=[null,null];r.diceRound=1;r.lastTie=null;r.winner=null;r.reason='';r.rematch=[false,false];r.game=(r.game||1)+1;r.fxAt={};delete r.disconnected;delete r.remaining;r.first=fixed?(r.config.firstPick==='host'?0:1):null;r.turn=r.first;r.phase=fixed?'draft':'dice';r.deadline=t+900000;r.updated=t}
+ touch(r,side){r.players[side].seen=this.now()}
  turnMs(r){return r.config.turnTimer?r.config.turnTime*1000:30000}
  async begin(r){r.engine=new Engine();r.battle=await r.engine.start(r.teams,r.duos,r.first,r.config);r.phase='battle';r.turn=r.battle.turn;r.deadline=this.now()+this.turnMs(r)}
  player(name){if(typeof name!=='string'||!name.trim()||name.trim().length>24)fail('กรอกชื่อ 1–24 ตัวอักษร');return {name:name.trim(),token:token(),seen:this.now()}}
@@ -16,11 +18,11 @@ export class Rooms{
  join(id,name){const r=this.get(id);if(r.phase!=='waiting'||r.players[1])fail('ห้องนี้เต็มแล้ว');r.players[1]=this.player(name);r.phase='dice';if(r.config.firstPick!=='dice'){r.first=r.config.firstPick==='host'?0:1;r.turn=r.first;r.phase='draft'}r.revision++;r.updated=this.now();return this.result(r,1)}
  auth(r,t){if(typeof t!=='string')fail('สิทธิ์เข้าห้องไม่ถูกต้อง');const i=r.players.findIndex(p=>p&&p.token.length===t.length&&timingSafeEqual(Buffer.from(p.token),Buffer.from(t)));if(i<0)fail('สิทธิ์เข้าห้องไม่ถูกต้อง');return i}
  result(r,side){return {token:r.players[side].token,side,room:this.view(r,side)}}
- view(r,side){return {code:r.code,side,phase:r.phase,players:r.players.map(p=>p?{name:p.name,connected:this.now()-p.seen<10000}:null),teams:r.teams,duos:r.duos,first:r.first,turn:r.turn,dice:r.dice.slice(),diceRound:r.diceRound,lastTie:r.lastTie,revision:r.revision,config:r.config,deadline:r.deadline,serverNow:this.now(),winner:r.winner??null,reason:r.reason||'',battle:r.battle||null}}
+ view(r,side){return {code:r.code,side,phase:r.phase,players:r.players.map(p=>p?{name:p.name,connected:this.now()-p.seen<10000}:null),teams:r.teams,duos:r.duos,first:r.first,turn:r.turn,dice:r.dice.slice(),diceRound:r.diceRound,lastTie:r.lastTie,revision:r.revision,config:r.config,deadline:r.deadline,serverNow:this.now(),winner:r.winner??null,reason:r.reason||'',rematch:r.rematch||[false,false],game:r.game||1,left:r.left??null,battle:r.battle||null}}
  async poll(id,t){const r=this.get(id),side=this.auth(r,t);r.players[side].seen=this.now();await this.tick(r);return this.view(r,side)}
  async action(id,t,body){const r=this.get(id),side=this.auth(r,t);r.players[side].seen=this.now();await this.tick(r);if(r.busy)fail('กำลังประมวลผล กรุณารอสักครู่');if(typeof body.id!=='string'||body.id.length>80||!body.id)fail('คำสั่งไม่ถูกต้อง');const dedup=side+':'+body.id;if(r.lastIds.has(dedup))return this.view(r,side);if(body.revision!==r.revision)fail('สถานะเปลี่ยนแล้ว กรุณาลองอีกครั้ง');const a=body.action;if(!a||typeof a.type!=='string')fail('คำสั่งไม่ถูกต้อง');r.busy=true;
  try{
- if(a.type==='leave'){r.phase='ended';r.winner=r.players[1]?1-side:null;r.reason='ผู้เล่นออกจากห้อง';}
+ if(a.type==='leave'){r.left=side;if(r.phase!=='ended'){r.phase='ended';r.winner=r.players[1]?1-side:null;r.reason='ผู้เล่นออกจากห้อง';}}
  else if(r.phase==='dice'){
  if(a.type!=='roll'||r.dice[side]!==null)fail('ทอยเต๋าแล้ว กรุณารอเพื่อน');
  r.dice[side]=this.rollDie();
@@ -34,6 +36,8 @@ export class Rooms{
  if(a.type!=='duos'||r.duos[side].length||!Array.isArray(a.keys)||a.keys.length!==2)fail('เลือก Duo 2 ท่า');const ids=a.keys.flatMap(k=>typeof k==='string'?k.split('|'):[]);if(ids.length!==4||new Set(ids).size!==4||ids.some(h=>!r.teams[side].includes(h))||a.keys.some(k=>k!==k.split('|').sort().join('|')))fail('คู่ Duo ต้องอยู่ในทีมและห้ามซ้ำ');r.duos[side]=a.keys.slice();if(r.duos.every(x=>x.length===2))await this.begin(r);
  }else if(r.phase==='battle'){
  if(r.players.some(p=>this.now()-p.seen>=10000))fail('รอเพื่อนกลับเข้าห้อง');if(r.turn!==side)fail('ยังไม่ถึงเทิร์นคุณ');if(!['move','ult','duo'].includes(a.type))fail('คำสั่งไม่ถูกต้อง');r.battle=await r.engine.action(a);const fxMs=this.stamp(r);r.turn=r.battle.turn;if(a.type==='move')r.deadline=this.now()+this.turnMs(r)+fxMs;else r.deadline+=fxMs;if(r.battle.ending){r.phase='ended';r.winner=r.battle.winner;r.reason='จบการแข่งขัน';}
+ }else if(r.phase==='ended'){
+ if(a.type!=='rematch'||r.left!=null||!r.players[1])fail('ขอเล่นอีกครั้งไม่ได้');r.rematch=r.rematch||[false,false];r.rematch[side]=true;if(r.rematch.every(Boolean))this.reset(r);
  }else fail('ห้องยังไม่พร้อม หรือจบแล้ว');
  r.revision++;r.updated=this.now();r.lastIds.set(dedup,true);if(r.lastIds.size>200)r.lastIds.delete(r.lastIds.keys().next().value);return this.view(r,side);
  }finally{r.busy=false}}
