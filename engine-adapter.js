@@ -8,7 +8,7 @@ window.cutin=async id=>{fxRec({k:'ult',id})};
 // Board effects: every board redraw becomes a compact frame (G/S/P/LK as strings); swap, clear, combo and pop calls are recorded in order.
 const fxGrid=(M,f)=>M.map(r=>r.map(f).join('')).join('');
 window.draw=()=>{if(!fxCur)return;const f={k:'f',g:fxGrid(G,t=>t>=0?String(t):t===-1?'h':'.'),s:fxGrid(S,v=>String(v||0))};if(P.some(r=>r.some(v=>v)))f.p=fxGrid(P,v=>v?'1':'0');if(LK.some(r=>r.some(v=>v>0)))f.l=fxGrid(LK,v=>String(Math.min(9,v|0)));const l=fxCur.findLast(e=>e.k==='f');if(l&&l.g===f.g&&l.s===f.s&&l.p===f.p&&l.l===f.l)return;fxCur.push(f)};
-window.swapS=()=>fxRec({k:'swap'});window.clearS=ch=>fxRec({k:'clr',ch});window.showCombo=(ch,mult)=>fxRec({k:'combo',ch,mult});
+window.__fxBeastLog=(id,again)=>fxRec({k:'blog',id,again});window.swapS=()=>fxRec({k:'swap'});window.clearS=ch=>fxRec({k:'clr',ch});window.showCombo=(ch,mult)=>fxRec({k:'combo',ch,mult});
 for(let i=0;i<R*C;i++)bd.children[i].classList={add:c=>{if(c==='pop')fxRec({k:'pop',x:i,t:G[i/C|0][i%C],s:S[i/C|0][i%C]})},remove(){},toggle(){},contains:()=>true};
 // Divine Beast summon: the cut-in is replayed by the clients; the 4x4 smash itself arrives as the usual pop events and board frames.
 const beastReal=window.beastCut;window.beastCut=async function(bb){fxRec({k:'beast'});return beastReal.apply(this,arguments)};
