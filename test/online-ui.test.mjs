@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 function client(){
  const root={innerHTML:'',addEventListener(){}};
- const context={document:{body:{},getElementById:()=>root},window:null,ManaArena:{},SV:{lang:'th',ultLv:{}},H:{a:['A'],b:['B'],c:['C'],d:['D']},IM:{},profileColor:()=>'#112233',duoFor:()=>({name:'Duo',desc:'Damage'}),MutationObserver:class{observe(){}},setInterval(){},setTimeout(){},sessionStorage:{getItem:()=>null},URL,location:{href:'http://localhost/'}};
+ const context={document:{body:{},addEventListener(){},getElementById:()=>root},window:null,ManaArena:{},SV:{lang:'th',ultLv:{}},H:{a:['A'],b:['B'],c:['C'],d:['D']},IM:{},profileColor:()=>'#112233',duoFor:()=>({name:'Duo',desc:'Damage'}),MutationObserver:class{observe(){}},setInterval(){},setTimeout(){},sessionStorage:{getItem:()=>null},URL,location:{href:'http://localhost/'}};
  context.window=context;vm.createContext(context);vm.runInContext(readFileSync(new URL('../public/online.js',import.meta.url),'utf8'),context);
  context.ManaOnline.session={side:0};context.ManaOnline.room={code:'ABC234',phase:'duo',players:[{name:'A'},{name:'B'}],teams:[['a','b','c','d'],[]],duos:[[],[]]};return {context,root};
 }
