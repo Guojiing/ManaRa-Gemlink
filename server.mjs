@@ -7,13 +7,13 @@ const limits=new Map();
 const subs=new Map();
 function pushRoom(code,force){const set=subs.get(code);if(!set)return;const r=rooms.rooms.get(code);for(const sub of [...set]){if(!r){sub.res.end();set.delete(sub);continue}rooms.touch(r,sub.side);const v=rooms.view(r,sub.side),key=v.revision+':'+v.players.map(p=>p&&p.connected?1:0).join('');if(force||key!==sub.key){sub.key=key;sub.res.write('data: '+JSON.stringify(v)+'\n\n')}}if(!set.size)subs.delete(code)}
 function limit(ip){const now=Date.now(),v=limits.get(ip)||{t:now,n:0};if(now-v.t>60000){v.t=now;v.n=0}v.n++;limits.set(ip,v);return v.n<=180;}
-const files={'/':'public/index.html','/online.js':'public/online.js','/online.css':'public/online.css'};
+const files={'/music/tavern.ogg':'public/music/tavern.ogg','/music/battle.mp3':'public/music/battle.mp3','/music/boss0.mp3':'public/music/boss0.mp3','/music/boss1.mp3':'public/music/boss1.mp3','/music/boss2.mp3':'public/music/boss2.mp3','/music/towerN.ogg':'public/music/towerN.ogg','/music/towerB.mp3':'public/music/towerB.mp3','/':'public/index.html','/online.js':'public/online.js','/online.css':'public/online.css'};
 const server=http.createServer(async(req,res)=>{
  const reply=(n,obj)=>{res.writeHead(n,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj))};
  try{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/health'){return reply(200,{ok:true})}
- if(!url.pathname.startsWith('/api/')){const f=files[url.pathname];if(!f||req.method!=='GET')return reply(404,{error:'Not found'});const bytes=await readFile(new URL(f,import.meta.url));res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':'text/javascript','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});res.end(bytes);return}
+ if(!url.pathname.startsWith('/api/')){const f=files[url.pathname];if(!f||req.method!=='GET')return reply(404,{error:'Not found'});const bytes=await readFile(new URL(f,import.meta.url));res.writeHead(200,{'Content-Type':f.endsWith('.ogg')?'audio/ogg':f.endsWith('.mp3')?'audio/mpeg':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.css')?'text/css':'text/javascript','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});res.end(bytes);return}
  if(!limit(req.socket.remoteAddress))return reply(429,{error:'ส่งคำสั่งถี่เกินไป กรุณารอสักครู่'});
  if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return reply(405,{error:'JSON POST required'});
  if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return reply(403,{error:'Origin rejected'});

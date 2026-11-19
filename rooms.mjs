@@ -1,14 +1,14 @@
 import {randomBytes,randomInt,timingSafeEqual} from 'node:crypto';
 import {Engine} from './engine.mjs';
-const RULES=['lock1','noCombo','noUlt','noDuo','diceTurn','turnTimer','halfHP','doubleDmg','noBeast','beastLimit'];
-const HEROES=['lyra','kai','tala','bramble','shiro','viper','nyx','ignis','luna','goldric','rip'];
+const RULES=['lock1','noCombo','noUlt','noDuo','diceTurn','turnTimer','halfHP','doubleDmg','noBeast','beastLimit','banColor','mirrors'];
+const {heroes:HEROES,colors:HERO_COLORS}=new Engine().catalog();
 const token=()=>randomBytes(32).toString('base64url');
 const code=()=>Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(31)]).join('');
 const fail=msg=>{throw Object.assign(new Error(msg),{status:400})};
 export class Rooms{
  constructor({now=Date.now,max=8,rollDie=()=>randomInt(1,7)}={}){this.rollDie=rollDie;this.now=now;this.max=max;this.rooms=new Map()}
  create(name,config){this.sweep();if(this.rooms.size>=this.max)fail('ห้องเต็ม กรุณาลองใหม่ภายหลัง');let id;do{id=code()}while(this.rooms.has(id));const t=this.now();const r={code:id,created:t,updated:t,phase:'waiting',players:[this.player(name),null],teams:[[],[]],duos:[[],[]],turn:null,dice:[null,null],diceRound:1,lastTie:null,revision:0,deadline:t+900000,engine:null,busy:false,lastIds:new Map()};r.config=this.cfg(config);r.first=r.turn;this.rooms.set(id,r);return this.result(r,0)}
- cfg(c){c=c&&typeof c==='object'?c:{};const pick=(v,list,d)=>list.includes(Number(v))?Number(v):d;return {mode:['normal','variety','custom'].includes(c.mode)?c.mode:'normal',level:Math.max(1,Math.min(99,parseInt(c.level)||10)),ultLv:pick(c.ultLv,[1,2,3,4,5],3),firstPick:['host','guest'].includes(c.firstPick)?c.firstPick:'dice',noCombo:c.noCombo===true,noUlt:c.noUlt===true,noDuo:c.noDuo===true,diceTurn:c.diceTurn===true,turnTimer:c.turnTimer===true,turnTime:pick(c.turnTime,[10,20,30,45],20),startHP:pick(c.startHP,[50,75,100],100),dmgMul:pick(c.dmgMul,[0.5,1,1.5,2],1),lockedHero:HEROES.includes(c.lockedHero)?c.lockedHero:null,beast:['normal','limited','off'].includes(c.beast)?c.beast:'normal',rules:Array.isArray(c.rules)?c.rules.filter(x=>RULES.includes(x)).slice(0,3):[]}}
+ cfg(c){c=c&&typeof c==='object'?c:{};const pick=(v,list,d)=>list.includes(Number(v))?Number(v):d;return {mode:['normal','variety','custom'].includes(c.mode)?c.mode:'normal',level:c.mode!=='custom'?10:Math.max(1,Math.min(99,parseInt(c.level)||10)),ultLv:c.mode!=='custom'?3:pick(c.ultLv,[1,2,3,4,5],3),firstPick:['host','guest'].includes(c.firstPick)?c.firstPick:'dice',noCombo:c.noCombo===true,noUlt:c.noUlt===true,noDuo:c.noDuo===true,diceTurn:c.diceTurn===true,turnTimer:c.turnTimer===true,turnTime:pick(c.turnTime,[10,20,30,45],20),startHP:pick(c.startHP,[50,75,100],100),dmgMul:pick(c.dmgMul,[0.5,1,1.5,2],1),bannedColor:["variety","custom"].includes(c.mode)&&Number.isInteger(c.bannedColor)&&c.bannedColor>=0&&c.bannedColor<5?c.bannedColor:null,allowMirrors:["variety","custom"].includes(c.mode)&&c.allowMirrors===true,lockedHero:HEROES.includes(c.lockedHero)?c.lockedHero:null,beast:['normal','limited','off'].includes(c.beast)?c.beast:'normal',rules:Array.isArray(c.rules)?c.rules.filter(x=>RULES.includes(x)).slice(0,3):[]}}
  reset(r){const t=this.now(),fixed=r.config.firstPick!=='dice';r.engine=null;r.battle=null;r.teams=[[],[]];r.duos=[[],[]];r.dice=[null,null];r.diceRound=1;r.lastTie=null;r.winner=null;r.reason='';r.rematch=[false,false];r.game=(r.game||1)+1;r.fxAt={};delete r.disconnected;delete r.remaining;r.first=fixed?(r.config.firstPick==='host'?0:1):null;r.turn=r.first;r.phase=fixed?'draft':'dice';r.deadline=t+900000;r.updated=t}
  touch(r,side){r.players[side].seen=this.now()}
  turnMs(r){return r.config.turnTimer?r.config.turnTime*1000:30000}
@@ -31,7 +31,7 @@ export class Rooms{
   else{r.first=r.dice[0]>r.dice[1]?0:1;r.turn=r.first;r.phase='draft';}
  }
  }else if(r.phase==='draft'){
- if(a.type!=='pick'||r.turn!==side||!HEROES.includes(a.hero)||a.hero===r.config.lockedHero||r.teams.flat().includes(a.hero)||r.teams[side].length>=4)fail('เลือกฮีโร่นี้ไม่ได้ หรือยังไม่ถึงตาคุณ');r.teams[side].push(a.hero);r.turn=1-side;if(r.teams.every(x=>x.length===4)){if(r.config.noDuo)await this.begin(r);else r.phase='duo'}
+ if(a.type!=='pick'||r.turn!==side||!HEROES.includes(a.hero)||a.hero===r.config.lockedHero||HERO_COLORS[a.hero]===r.config.bannedColor||r.teams[side].includes(a.hero)||(!r.config.allowMirrors&&r.teams[1-side].includes(a.hero))||r.teams[side].length>=4)fail('เลือกฮีโร่นี้ไม่ได้ หรือยังไม่ถึงตาคุณ');r.teams[side].push(a.hero);r.turn=1-side;if(r.teams.every(x=>x.length===4)){if(r.config.noDuo)await this.begin(r);else r.phase='duo'}
  }else if(r.phase==='duo'){
  if(a.type!=='duos'||r.duos[side].length||!Array.isArray(a.keys)||a.keys.length!==2)fail('เลือก Duo 2 ท่า');const ids=a.keys.flatMap(k=>typeof k==='string'?k.split('|'):[]);if(ids.length!==4||new Set(ids).size!==4||ids.some(h=>!r.teams[side].includes(h))||a.keys.some(k=>k!==k.split('|').sort().join('|')))fail('คู่ Duo ต้องอยู่ในทีมและห้ามซ้ำ');r.duos[side]=a.keys.slice();if(r.duos.every(x=>x.length===2))await this.begin(r);
  }else if(r.phase==='battle'){
