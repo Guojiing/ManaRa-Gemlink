@@ -15,5 +15,8 @@
 .online-rules{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0;font-size:12px}.online-chip{display:inline-block;background:#ffffff14;border:1px solid #ffffff2a;border-radius:999px;padding:2px 8px;font-size:11px}
 .online-box .online-rules{justify-content:center}
 .online-summary{margin:6px 0;font-size:13px;color:#e8d8b0}.online-result .online-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-body.online-battle{overscroll-behavior:none}body.online-battle #board{touch-action:manipulation}
+body.online-battle #battle.scr.on.arena-battle { touch-action: pan-y pinch-zoom; justify-content: flex-start; }
+body.online-battle #battle.scr.on.arena-battle > * { flex-shrink: 0; }
+body.online-waiting #battle.scr.on.arena-battle #board,
+body.online-waiting #battle.scr.on.arena-battle #board * { touch-action: pan-y pinch-zoom !important; }
 
