@@ -17,7 +17,7 @@ const beastReal=window.beastCut;window.beastCut=async function(bb){fxRec({k:'bea
 const chatLast=[0,0];
 ManaArena.chat=(event,id,partner)=>{const A=ManaArena;if(!fxCur||A.ending)return;const now=Date.now(),side=!id||A.teams[A.turn].includes(id)?A.turn:A.teams.findIndex(t=>t.includes(id));if(side<0||(now-chatLast[side]<(event==='ult'||event==='duo'?3500:6500)&&event!=='start'))return;const living=A.teams[side].filter((x,j)=>A.states[side].hh[j]>0),rivals=A.teams[1-side].filter((x,j)=>A.states[1-side].hh[j]>0);if(!living.length||!rivals.length)return;id=id||living[Math.floor(Math.random()*living.length)];chatLast[side]=now;fxRec({k:'chat',e:event,id,p:partner||null,t:partner||rivals[Math.floor(Math.random()*rivals.length)]})};
 function fxMs(ev){let t=0,pop=false;for(const e of ev){if(e.k==='pop'){if(!pop)t+=FX_MS.pop;pop=true;continue}pop=false;t+=FX_MS[e.k==='f'?'frame':e.k]||0}return Math.min(FX_MS.cap,t)}
-window.GChat=null;window.relGet=()=>75;
+window.GChat=null;window.relGet=()=>10;
 SV.effects=false;SV.lang='th';
 const serverLogs=[];window.log=text=>{serverLogs.push(String(text));if(serverLogs.length>60)serverLogs.shift()};
 ManaArena.aiTurn=async()=>{busy=false};
