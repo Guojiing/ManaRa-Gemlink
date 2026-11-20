@@ -3012,7 +3012,13 @@ function reshuf(isTsunami=false){
   while(matches().cells.size||!hasMove())for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(G[r][c]>=0)G[r][c]=rnd(5);
   draw();
 }
-function dmg(x,tag,pr){legalTarget42();x=Math.round(x*st.dm*.65*(st&&st.arena?0.7:1));let E=st.E;if(E.hp<=0)E=st.Es.find(e=>e.hp>0)||E;const arenaHit=x;const ab=Math.min((E.sh||0)*(1-(pr||0)),x);if(ab>0){E.sh-=ab;x-=ab}E.hp-=x;if(st.arena)ManaArena.reflect(arenaHit);st.hx=(st.hx||0)+x;st.abs=ab;st.hcrit=st.hcrit||/คริ|CRIT/.test(tag||'');hitS(st.cc);log((tag?tag+' ':'')+'ดาเมจ '+x+(ab?' (โล่ศัตรูดูดซับ '+ab+')':''))}
+function dmg(x,tag,pr){legalTarget42();x=Math.round(x*st.dm*.65*(st&&st.arena?0.7:1));let E=st.E;if(E.hp<=0)E=st.Es.find(e=>e.hp>0)||E;if(st.arena && x>0 && window.sparringAttackOrb){
+ const side=ManaArena.states.indexOf(st),target=st.Es.indexOf(E);
+ SV.team.forEach((id,j)=>{
+   if(H[id][2]===st.cc && st.hh[j]>0 && !(st.stun?.[j]>0))
+     window.sparringAttackOrb(side,j,target,st.cc);
+ });
+}const arenaHit=x;const ab=Math.min((E.sh||0)*(1-(pr||0)),x);if(ab>0){E.sh-=ab;x-=ab}E.hp-=x;if(st.arena)ManaArena.reflect(arenaHit);st.hx=(st.hx||0)+x;st.abs=ab;st.hcrit=st.hcrit||/คริ|CRIT/.test(tag||'');hitS(st.cc);log((tag?tag+' ':'')+'ดาเมจ '+x+(ab?' (โล่ศัตรูดูดซับ '+ab+')':''))}
 async function resolve(sE){let ch=0;
  while(true){const M=matches();if(!M.cells.size)break;ch++;if(!sE){clearS(ch);if(ch>=2)showCombo(ch,Math.min(3,1+.1*ch))}
   const set=new Set(M.cells),q=[...set],keep=new Map(M.sp.map(p=>[K(p.r,p.c),p.s]));
@@ -8457,6 +8463,10 @@ function orb(fromEl,toEl,color,big){
     if(p<1) requestAnimationFrame(step); else { o.remove(); activeOrbs--; }
   })(t0);
 }
+window.sparringAttackOrb=function(side,source,target,color){
+  if(!effectsEnabled() || target<0)return;
+  orb(side===0?heroEl(source):enemyEl(source),side===0?enemyEl(target):heroEl(target),HX[color],false);
+};
 /* --- 1) INFO: ปิดตัวเขียนทับของ v12 + fallback จากค่าปัจจุบัน --- */
 try{ window._v12FixInfoDOM = function(){}; }catch(_){}
 window.info = function(){
@@ -8509,7 +8519,7 @@ if(typeof window.dmg==='function' && !window._v22dmg){
       Object.keys(cmap).forEach(function(em){ if(tg.indexOf(em)>=0) ci=cmap[em]; });
       /* tag โจมตีปกติไม่มีอีโมจิสี -> ใช้สีเพชรที่เรียงล่าสุด (st.cc) */
       if(ci<0 && typeof st!=='undefined' && st && typeof st.cc==='number' && st.cc>=0 && st.cc<=4) ci=st.cc;
-      if(ci>=0 && typeof SV!=='undefined' && SV.team){
+      if(!st.arena && ci>=0 && typeof SV!=='undefined' && SV.team){
         var ei=enemyIdx();
         SV.team.forEach(function(id,j){
           if(H&&H[id]&&H[id][2]===ci && st&&st.hh&&st.hh[j]>0){
@@ -16407,7 +16417,7 @@ const fxGrid=(str,f)=>Array.from({length:R},(_,r)=>Array.from({length:C},(_,c)=>
 function fxFrame(f){const z='0'.repeat(R*C);G=fxGrid(f.g,v=>v==='h'?-1:v==='.'?-2:+v);S=fxGrid(f.s,v=>+v);P=fxGrid(f.p||z,v=>+v);LK=fxGrid(f.l||z,v=>+v);draw()}
 function fxPop(run){run.forEach(e=>{const el=bd.children[e.x];if(el)el.classList.add('pop');try{const pp=ce(e.x);burst(pp[0],pp[1],HX[e.t]||'#fff',e.s?16:6,e.s?7:4)}catch(x){}})}
 async function fxCast(ev){await N.fxTail;if(N.fxSkipped)return;let run=null;try{run=ev.k==='ult'?cutin(ev.id):duoCutin(ev.a,ev.b,duoFor(ev.a,ev.b))}catch(e){run=null}if(!run)return;N.fxTail=Promise.resolve(run).catch(()=>{});await Promise.race([N.fxTail,new Promise(res=>{N.skipResolve=res}),new Promise(res=>setTimeout(res,9000))])}
-async function playFx(r){const f=r.battle&&r.battle.fx;if(!f)return;const seen=N.fxSeen;N.fxSeen=f.seq;if(seen==null||f.seq<=seen||!effectsEnabled())return;const fresh=f.log.filter(e=>e.seq>seen&&r.serverNow-(e.at??r.serverNow)<=12000);if(!fresh.length)return;N.fxPlaying=true;N.fxSkipped=false;skipButton(fresh.some(b=>b.ev.some(e=>e.k==='ult'||e.k==='duo'||e.k==='beast')));try{for(const b of fresh){const evs=b.ev;for(let i=0;i<evs.length&&!N.fxSkipped;i++){const ev=evs[i];if(ev.k==='ult'||ev.k==='duo')await fxCast(ev);else if(ev.k==='swap'){if(N.optSwap)N.optSwap=false;else swapS()}else if(ev.k==='f'){fxFrame(ev);await fxWait(150)}else if(ev.k==='clr')clearS(ev.ch);else if(ev.k==='combo')showCombo(ev.ch,ev.mult);else if(ev.k==='beast')await fxBeast();else if(ev.k==='blog'){try{beastLog(ev.id,ev.again)}catch(e){}}else if(ev.k==='dice'){try{await banner('🎲 '+esc(r.players[0].name)+' '+ev.d[0]+' vs '+ev.d[1]+' '+esc(r.players[1].name),'#ffd34d')}catch(e){}}else if(ev.k==='chat'){try{ManaArena.chat(ev.e,ev.id,ev.p||undefined,ev.t,true)}catch(e){}}else if(ev.k==='pop'){const run=[ev];while(evs[i+1]?.k==='pop')run.push(evs[++i]);fxPop(run);await fxWait(220)}}if(N.fxSkipped)break}}finally{N.skipResolve=null;if(N.fxSkipped)fxSkipEls();skipButton(false);N.fxPlaying=false}}
+async function playFx(r){const f=r.battle&&r.battle.fx;if(!f)return;const seen=N.fxSeen;N.fxSeen=f.seq;if(seen==null||f.seq<=seen||!effectsEnabled())return;const fresh=f.log.filter(e=>e.seq>seen&&r.serverNow-(e.at??r.serverNow)<=12000);if(!fresh.length)return;N.fxPlaying=true;N.fxSkipped=false;skipButton(fresh.some(b=>b.ev.some(e=>e.k==='ult'||e.k==='duo'||e.k==='beast')));try{for(const b of fresh){const evs=b.ev;for(let i=0;i<evs.length&&!N.fxSkipped;i++){const ev=evs[i];if(ev.k==='ult'||ev.k==='duo')await fxCast(ev);else if(ev.k==='orb')window.sparringAttackOrb(ev.side===N.session.side?0:1,ev.source,ev.target,ev.color);else if(ev.k==='swap'){if(N.optSwap)N.optSwap=false;else swapS()}else if(ev.k==='f'){fxFrame(ev);await fxWait(150)}else if(ev.k==='clr')clearS(ev.ch);else if(ev.k==='combo')showCombo(ev.ch,ev.mult);else if(ev.k==='beast')await fxBeast();else if(ev.k==='blog'){try{beastLog(ev.id,ev.again)}catch(e){}}else if(ev.k==='dice'){try{await banner('🎲 '+esc(r.players[0].name)+' '+ev.d[0]+' vs '+ev.d[1]+' '+esc(r.players[1].name),'#ffd34d')}catch(e){}}else if(ev.k==='chat'){try{ManaArena.chat(ev.e,ev.id,ev.p||undefined,ev.t,true)}catch(e){}}else if(ev.k==='pop'){const run=[ev];while(evs[i+1]?.k==='pop')run.push(evs[++i]);fxPop(run);await fxWait(220)}}if(N.fxSkipped)break}}finally{N.skipResolve=null;if(N.fxSkipped)fxSkipEls();skipButton(false);N.fxPlaying=false}}
 const fxSleep=ms=>new Promise(res=>setTimeout(res,ms));
 // Divine Beast summon: same cut-in and dragon dash as normal play (the 4x4 smash arrives as the usual pop events).
 async function fxBeast(){await N.fxTail;if(N.fxSkipped)return;const run=(async()=>{const cutEl=document.getElementById('cut');if(cutEl){cutEl.innerHTML=`<div class="bd" style="--c:#b066ff"></div><div class="fs"><img src="${DRAGON_DIVINE_IMG}" style="width:auto;height:62vh;max-width:88vw;object-fit:contain;filter:drop-shadow(0 0 28px #b066ff) drop-shadow(0 0 60px #7a2bff);"><small>DIVINE BEAST</small><b style="color:#d6b0ff;text-shadow:0 0 22px #b066ff,0 4px 0 #000;font-size:19px;letter-spacing:0.5px">สัตว์เทพมังกรคริสตัล</b><i>CRYSTAL DRAGON SMASH</i></div>`;cutEl.style.setProperty('--c','#b066ff');cutEl.style.display='flex';cutEl.classList.remove('go');void cutEl.offsetWidth;cutEl.classList.add('go');try{kick(0.6,.5)}catch(e){}try{sfx(72)}catch(e){}await fxSleep(2800);cutEl.style.display='none';cutEl.classList.remove('go')}
