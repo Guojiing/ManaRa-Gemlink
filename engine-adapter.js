@@ -4,6 +4,7 @@ window.sl=async()=>{};window.banner=async t=>{const m=/(?:Dice|เต๋า) (\d
 // Presentation timeline: cut-ins are not drawn on the server, but each cast is recorded so both clients can replay the same animation.
 const FX_MS={ult:3200,duo:3700,beast:3900,dice:900,frame:150,pop:220,swap:120,cap:12000},fxLog=[];let fxSeq=0,fxCur=null;
 const fxRec=ev=>{if(fxCur)fxCur.push(ev)};
+window.sparringAttackOrb=(side,source,target,color)=>fxRec({k:'orb',side,source,target,color});
 window.cutin=async id=>{fxRec({k:'ult',id})};
 // Board effects: every board redraw becomes a compact frame (G/S/P/LK as strings); swap, clear, combo and pop calls are recorded in order.
 const fxGrid=(M,f)=>M.map(r=>r.map(f).join('')).join('');
