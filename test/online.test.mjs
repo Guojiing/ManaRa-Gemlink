@@ -74,3 +74,34 @@ test('rematch: both players must accept, then the same room restarts with the sa
  await assert.rejects(()=>t.action(0,{type:'rematch'}),/./,'no rematch outside a finished match');
 });
 
+
+test('online Grimm is protected on both sides until his revive and inactive heroes confer no immunity',async()=>{
+ const vm=await import('node:vm');
+ for(const side of [0,1]){
+  const e=new Engine();
+  const teams=[['ravena','silas','elvia','bruno'],['ignis','neria','niamh','viper']];
+  teams[1-side][0]='grimm';
+  let state=await e.start(teams,[[],[]],side);
+  const cells=state.legalMoves[0];
+  await assert.rejects(e.action({type:'move',cells,target:0}),/Invalid target/);
+  assert.equal(vm.runInContext('targetAllowed42(st.Es[0])',e.ctx),false);
+  const hp=state.states[1-side].hh[0];
+  vm.runInContext('st.Es[0].hp=1',e.ctx);
+  assert.equal(e.snapshot().states[1-side].hh[0],hp,'area damage cannot bypass protection');
+  vm.runInContext('st.Es.slice(1).forEach(e=>e.hp=0);st.Es[0].hp=1',e.ctx);
+  assert.equal(e.snapshot().states[1-side].hh[0],hp,'same cascade cannot hit Grimm before revive');
+  await vm.runInContext('ManaArena.check()',e.ctx);
+  state=e.snapshot();
+  assert.equal(state.states[1-side].ripCount,1);
+  assert.ok(state.states[1-side].hh.slice(1).some(h=>h>0));
+  assert.equal(vm.runInContext('targetAllowed42(st.Es[0])',e.ctx),true);
+  await e.action({type:'move',cells:state.legalMoves[0],target:0});
+ }
+ const e=new Engine();
+ await e.start([['bruno','silas','elvia','ravena'],['ignis','neria','niamh','viper']],[[],[]],0);
+ assert.equal(vm.runInContext("hasResist('poison')?.resist",e.ctx),0.25);
+ assert.equal(vm.runInContext("hasImmunity('freeze')?.heroId",e.ctx),'silas');
+ vm.runInContext('st.hh[0]=0;st.hh[1]=0',e.ctx);
+ assert.equal(vm.runInContext("hasResist('poison')",e.ctx),null);
+ assert.equal(vm.runInContext("hasImmunity('freeze')",e.ctx),null);
+});
