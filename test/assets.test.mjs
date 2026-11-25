@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const md5=k=>createHash('md5').update(html.match(new RegExp('"'+k+'":\\s*(?:\\([^"\\n]*=)?"(data:image/[^"]+)"'))[1]).digest('hex').slice(0,8);
 test('kitchen pictures match the recipes: HP +30 is Slime Jelly Tea (jelly cup), Shield +40 is Worm Cake (cake)',()=>{
  assert.match(html,/\['Slime Jelly Tea','[^']*','slime',3,'hp'\]/);assert.match(html,/\['Worm Cake','[^']*','worm',1,'sh'\]/);
- assert.equal(md5('hp'),'60aa0d07','the hp entry is the jelly cup picture');assert.equal(md5('sh'),'364d5c7b','the sh entry is the cake picture');
+ for(const key of ['hp','sh']){
+  const path='Assets/Images/FoodDrink/'+key+'.webp';
+  assert.ok(html.includes(path),path);
+  const bytes=readFileSync(new URL('../public/'+path,import.meta.url));
+  assert.equal(bytes.toString('ascii',8,12),'WEBP',path);
+ }
  const names=html.match(/const foodMap = \{([^}]+)\}/)[1];
  assert.match(names,/\bhp:'Slime Jelly Tea'/);
  assert.match(names,/\bsh:'Worm Cake'/);

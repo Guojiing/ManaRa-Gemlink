@@ -6,10 +6,10 @@ This is a compact source map, not a substitute for reading the affected implemen
 
 | Path | Responsibility |
 | --- | --- |
-| public/index.html | Original browser game, shared combat and local Sparring logic, UI, embedded image/audio assets; loaded by the server engine too. |
+| public/index.html | Original browser game, shared combat and local Sparring logic, UI, and references to external media; tagged scripts are also loaded by the server engine. |
 | public/online.js | Online entry inside the Sparring mode menu, room UI, draft/Duo selection, HTTP polling, battle snapshots, and input forwarding. Wraps existing game functions while preserving their local behavior. |
 | public/online.css | Online lobby and card presentation. |
-| server.mjs | Node HTTP entry point, explicit static routes, JSON API, origin/rate/request-size checks, room timer and cleanup. |
+| server.mjs | Node HTTP entry point, explicit static routes and typed Assets routes, JSON API, origin/rate/request-size checks, room timer and cleanup. |
 | rooms.mjs | In-memory rooms, player tokens, draft and Duo validation, turns, revisions, duplicate actions, disconnect grace and expiry. |
 | engine.mjs | Loads selected HTML scripts into a separate Node VM context per engine, provides browser stubs and random generator, calls the adapter. |
 | engine-adapter.js | Disables presentation/AI in the server copy; starts combat, validates/applies combat actions, serializes snapshots. |
@@ -31,11 +31,11 @@ This is a compact source map, not a substitute for reading the affected implemen
 
 ## Fragile boundaries
 
-- engine.mjs selects HTML scripts at indices [0,3,15,17,18,19]. Script order and its exact delay replacement matter; inspect both engine files before reorganizing HTML.
+- engine.mjs selects HTML scripts tagged with data-manara-engine. Their order and the exact combat delay replacement matter. Browser-only effects stay outside the VM.
 - The VM runs trusted repository game code, not user-provided scripts.
 - The server adapter exports serverStart, serverAction, and serverSnapshot; snapshots encode Sets as __set objects for client reconstruction.
 - public/online.js relies on globals including ManaArena, SV, H and existing battle functions. Its menu installer locates the custom-mode button inside #arenaLobby.
-- Static files are allowlisted as /, /online.js, /online.css. Extracting embedded assets requires corresponding serving and URL changes.
+- The server serves the existing static routes and media under /Assets/Images/ and /Assets/Audio/. Asset URLs are case-sensitive.
 - README's Party > Play with friends shortcut is older than the current client: the current entry is Party > Sparring > Play with friends online.
 
 ## Current operating constraints
@@ -45,7 +45,8 @@ This is a compact source map, not a substitute for reading the affected implemen
 - Online mode fixes teams at four heroes each, level 10 and ultimate level 3; each team selects two non-overlapping Duos.
 - Combat turn timer is 30 seconds. Connection status becomes absent after approximately 10 seconds without contact; disconnect expiry is 90 seconds since last contact.
 - HTTP polling, not WebSocket. Snapshot presentation does not replay every intermediate animation.
-- Campaign saves remain browser/domain-local; online play does not award campaign rewards.
+- Campaign saves remain browser/domain-local. v1.87 migrates legacy hero IDs and retains the first pre-migration save under manara2_pre187. Online play does not award campaign rewards.
+- The v1.87 source applies its newer skill and Mastery rules to PvE and local Sparring. Sparring Online keeps its authoritative combat path, and the browser and server use the same v1.87 hero IDs.
 
 ## Where to start
 
