@@ -17,7 +17,7 @@ const code=()=>Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[ran
 const fail=msg=>{throw Object.assign(new Error(msg),{status:400})};
 export class Rooms{
  constructor({now=Date.now,max=8,rollDie=()=>randomInt(1,7)}={}){this.rollDie=rollDie;this.now=now;this.max=max;this.rooms=new Map()}
- create(name,config){this.sweep();if(this.rooms.size>=this.max)fail('ห้องเต็ม กรุณาลองใหม่ภายหลัง');let id;do{id=code()}while(this.rooms.has(id));const t=this.now();const r={code:id,created:t,updated:t,phase:'waiting',players:[this.player(name),null],teams:[[],[]],duos:[[],[]],turn:null,dice:[null,null],diceRound:1,lastTie:null,revision:0,deadline:t+900000,engine:null,busy:false,lastIds:new Map()};r.config=this.cfg(config);r.first=r.turn;this.rooms.set(id,r);return this.result(r,0)}
+ create(name,config,visibility){this.sweep();if(this.rooms.size>=this.max)fail('ห้องเต็ม กรุณาลองใหม่ภายหลัง');let id;do{id=code()}while(this.rooms.has(id));const t=this.now();const r={code:id,listed:visibility==='public',created:t,updated:t,phase:'waiting',players:[this.player(name),null],teams:[[],[]],duos:[[],[]],turn:null,dice:[null,null],diceRound:1,lastTie:null,revision:0,deadline:t+900000,engine:null,busy:false,lastIds:new Map()};r.config=this.cfg(config);r.first=r.turn;this.rooms.set(id,r);return this.result(r,0)}
  cfg(c){c=c&&typeof c==='object'?c:{};const pick=(v,list,d)=>list.includes(Number(v))?Number(v):d;return {costumes:roomCostumes(c.costumes),mode:['normal','variety','custom'].includes(c.mode)?c.mode:'normal',level:c.mode!=='custom'?10:Math.max(1,Math.min(99,parseInt(c.level)||10)),ultLv:c.mode!=='custom'?3:pick(c.ultLv,[1,2,3,4,5],3),firstPick:['host','guest'].includes(c.firstPick)?c.firstPick:'dice',noCombo:c.noCombo===true,noUlt:c.noUlt===true,noDuo:c.noDuo===true,diceTurn:c.diceTurn===true,turnTimer:c.turnTimer===true,turnTime:pick(c.turnTime,[10,20,30,45],20),startHP:pick(c.startHP,[50,75,100],100),dmgMul:pick(c.dmgMul,[0.5,1,1.5,2],1),bannedColor:["variety","custom"].includes(c.mode)&&Number.isInteger(c.bannedColor)&&c.bannedColor>=0&&c.bannedColor<5?c.bannedColor:null,allowMirrors:["variety","custom"].includes(c.mode)&&c.allowMirrors===true,lockedHero:HEROES.includes(c.lockedHero)?c.lockedHero:null,beast:['normal','limited','off'].includes(c.beast)?c.beast:'normal',rules:Array.isArray(c.rules)?c.rules.filter(x=>RULES.includes(x)).slice(0,3):[]}}
  reset(r){const t=this.now(),fixed=r.config.firstPick!=='dice';r.engine=null;r.battle=null;r.teams=[[],[]];r.duos=[[],[]];r.dice=[null,null];r.diceRound=1;r.lastTie=null;r.winner=null;r.reason='';r.rematch=[false,false];r.game=(r.game||1)+1;r.fxAt={};delete r.disconnected;delete r.remaining;r.first=fixed?(r.config.firstPick==='host'?0:1):null;r.turn=r.first;r.phase=fixed?'draft':'dice';r.deadline=t+900000;r.updated=t}
  touch(r,side){r.players[side].seen=this.now()}
@@ -25,7 +25,16 @@ export class Rooms{
  async begin(r){r.engine=new Engine();r.battle=await r.engine.start(r.teams,r.duos,r.first,r.config);r.phase='battle';r.turn=r.battle.turn;r.deadline=this.now()+this.turnMs(r)}
  player(name){if(typeof name!=='string'||!name.trim()||name.trim().length>24)fail('กรอกชื่อ 1–24 ตัวอักษร');return {name:name.trim(),token:token(),seen:this.now()}}
  get(id){if(typeof id!=='string'||!/^[A-Z2-9]{6}$/.test(id))fail('รหัสห้องไม่ถูกต้อง');const r=this.rooms.get(id);if(!r)fail('ไม่พบห้อง หรือห้องหมดอายุ');return r}
- join(id,name){const r=this.get(id);if(r.phase!=='waiting'||r.players[1])fail('ห้องนี้เต็มแล้ว');r.players[1]=this.player(name);r.phase='dice';if(r.config.firstPick!=='dice'){r.first=r.config.firstPick==='host'?0:1;r.turn=r.first;r.phase='draft'}r.revision++;r.updated=this.now();return this.result(r,1)}
+ publicRooms(){
+  const now=this.now(),available=[];
+  for(const r of this.rooms.values()){
+   if(r.listed && r.phase==='waiting' && !r.players[1] && now<r.deadline && now-r.players[0].seen<10000){
+    available.push({code:r.code,host:r.players[0].name,mode:r.config.mode,players:1,capacity:2});
+   }
+  }
+  return available;
+ }
+ join(id,name,fromList=false){const r=this.get(id);if(r.phase!=='waiting'||r.players[1])fail('ห้องนี้เต็มแล้ว');if(fromList&&!this.publicRooms().some(room=>room.code===id))fail('ห้องนี้ไม่เปิดรับผู้เล่นแล้ว');r.players[1]=this.player(name);r.phase='dice';if(r.config.firstPick!=='dice'){r.first=r.config.firstPick==='host'?0:1;r.turn=r.first;r.phase='draft'}r.revision++;r.updated=this.now();return this.result(r,1)}
  auth(r,t){if(typeof t!=='string')fail('สิทธิ์เข้าห้องไม่ถูกต้อง');const i=r.players.findIndex(p=>p&&p.token.length===t.length&&timingSafeEqual(Buffer.from(p.token),Buffer.from(t)));if(i<0)fail('สิทธิ์เข้าห้องไม่ถูกต้อง');return i}
  result(r,side){return {token:r.players[side].token,side,room:this.view(r,side)}}
  view(r,side){return {code:r.code,side,phase:r.phase,players:r.players.map(p=>p?{name:p.name,connected:this.now()-p.seen<10000}:null),teams:r.teams,duos:r.duos,first:r.first,turn:r.turn,dice:r.dice.slice(),diceRound:r.diceRound,lastTie:r.lastTie,revision:r.revision,config:r.config,deadline:r.deadline,serverNow:this.now(),winner:r.winner??null,reason:r.reason||'',rematch:r.rematch||[false,false],game:r.game||1,left:r.left??null,battle:r.battle||null}}

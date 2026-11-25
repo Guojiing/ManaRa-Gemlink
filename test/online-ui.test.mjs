@@ -80,3 +80,28 @@ test('the online status compositor paints and clears buffs and debuffs for eithe
   states[0].ws=2;states[0].fr=1;states[1].stun[0]=1;
  }
 });
+
+test('directory opens on a normal entry, while invite links open the code form',async()=>{
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const code=html.slice(html.indexOf('let directoryTimer;'),html.indexOf('window.onlineConnect=async'));
+ for(const invite of [false,true]){
+  let markup='',joined;
+  const list={dataset:{},isConnected:true,getClientRects:()=>[{}]},form={};
+  const context={URL,location:{href:'https://example.test/'+(invite?'?room=ABC234':'')},N:{},clearTimeout(){},setTimeout(){},
+   M:h=>{markup=h},tr:(th,en)=>en,MODE_NAME:()=> 'Normal',ruleChips:()=>'',esc:s=>String(s).replaceAll('<','&lt;'),
+   document:{getElementById:id=>id==='onlineDirectory'?list:form,querySelectorAll:()=>[]},
+   api:async()=>({rooms:[{host:'<host>',mode:'normal',code:'ABC234',players:1,capacity:2}]}),
+   onlineConnect:(join,code)=>{joined=[join,code]}};
+  context.window=context;
+  vm.runInNewContext(code,context);
+  context.onlineOpen();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(form.hidden,!invite);assert.equal(list.hidden,invite);
+  if(invite)assert.match(markup,/value="ABC234"/);
+  else{
+   assert.match(list.innerHTML,/&lt;host>/);
+   list.onclick({target:{closest:()=>({dataset:{roomCode:'ABC234'}})}});
+   assert.deepEqual(joined,[true,'ABC234']);
+  }
+ }
+});

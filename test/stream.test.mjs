@@ -38,3 +38,18 @@ test('live stream pushes room changes without polling and rematch restarts the s
   s.close();
  }finally{p.kill()}
 });
+
+test('public directory respects invite-only rooms and admits one racing guest',async()=>{
+ const {p,base}=await server();
+ try{
+  const create=async(name,visibility)=>(await post(base,'create',{name,visibility,config:{mode:'variety'}})).j.room.code;
+  const privateCode=await create('Private'),publicCode=await create('Public','public');
+  const directory=async()=>(await post(base,'rooms',{})).j.rooms;
+  assert.deepEqual(await directory(),[{host:'Public',code:publicCode,mode:'variety',players:1,capacity:2}]);
+  assert.equal((await post(base,'join',{name:'guest',code:privateCode,fromList:true})).status,400);
+  assert.equal((await post(base,'join',{name:'friend',code:privateCode})).status,200);
+  const attempts=await Promise.all(['one','two'].map(name=>post(base,'join',{name,code:publicCode,fromList:true})));
+  assert.deepEqual(attempts.map(x=>x.status).sort(),[200,400]);
+  assert.deepEqual(await directory(),[]);
+ }finally{p.kill()}
+});

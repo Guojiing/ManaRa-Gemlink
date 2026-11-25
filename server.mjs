@@ -33,8 +33,9 @@ const server=http.createServer(async(req,res)=>{
  if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return reply(405,{error:'JSON POST required'});
  if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return reply(403,{error:'Origin rejected'});
  let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>4096)return reply(413,{error:'Request too large'})}const b=JSON.parse(raw||'{}');
+ if(url.pathname==='/api/rooms')return reply(200,{rooms:rooms.publicRooms()});
  if(url.pathname==='/api/stream'){await rooms.poll(b.code,b.token);const r=rooms.get(b.code),sub={res,side:rooms.auth(r,b.token),key:''};res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no','X-Content-Type-Options':'nosniff'});res.write(': ok\n\n');if(!subs.has(b.code))subs.set(b.code,new Set());subs.get(b.code).add(sub);req.on('close',()=>{const set=subs.get(b.code);if(set){set.delete(sub);if(!set.size)subs.delete(b.code)}});pushRoom(b.code,true);return}
- let result;if(url.pathname==='/api/create')result=rooms.create(b.name,b.config);else if(url.pathname==='/api/join')result=rooms.join(b.code,b.name);else if(url.pathname==='/api/state')result=await rooms.poll(b.code,b.token);else if(url.pathname==='/api/action')result=await rooms.action(b.code,b.token,b);else return reply(404,{error:'Not found'});reply(200,result);pushRoom((result.room&&result.room.code)||b.code);
+ let result;if(url.pathname==='/api/create')result=rooms.create(b.name,b.config,b.visibility);else if(url.pathname==='/api/join')result=rooms.join(b.code,b.name,b.fromList===true);else if(url.pathname==='/api/state')result=await rooms.poll(b.code,b.token);else if(url.pathname==='/api/action')result=await rooms.action(b.code,b.token,b);else return reply(404,{error:'Not found'});reply(200,result);pushRoom((result.room&&result.room.code)||b.code);
  }catch(e){reply(e.status||400,{error:e.status||e.name==='SyntaxError'?e.message:'ทำรายการไม่สำเร็จ กรุณาลองใหม่'});if(!e.status&&e.name!=='SyntaxError')console.error(e.stack)}
 });
 let ticks=0;
