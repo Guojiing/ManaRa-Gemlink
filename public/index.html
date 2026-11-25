@@ -1148,7 +1148,7 @@ function m176Rank(id){let l=Number(lv(id))||0;return l>=30?3:l>=20?2:l>=10?1:0;}
 function m176Live(id){return typeof st!=="undefined"&&st&&!st.arena&&!window.ManaArena?.active&&SV.team.includes(id)&&st.hh[SV.team.indexOf(id)]>0;}
 function m176R(id){return m176Live(id)?m176Rank(id):0;}
 function m176P(id,key){return typeof SV!=="undefined"&&SV.heroV151?.mastery?.[id]===key?m176R(id):0;}
-const GAME_VERSION = "1.87.4";
+const GAME_VERSION = "1.87.5";
 const M179_MASTERY_ART = {"afterlife": "Assets/Images/Mastery/afterlife.webp", "bulwark": "Assets/Images/Mastery/bulwark.webp", "channeler": "Assets/Images/Mastery/channeler.webp", "destroyer": "Assets/Images/Mastery/destroyer.webp", "disruptor": "Assets/Images/Mastery/disruptor.webp", "enchanter": "Assets/Images/Mastery/enchanter.webp", "executioner": "Assets/Images/Mastery/executioner.webp", "fortitude": "Assets/Images/Mastery/fortitude.webp", "recovery": "Assets/Images/Mastery/recovery.webp", "restoration": "Assets/Images/Mastery/restoration.webp", "salvation": "Assets/Images/Mastery/salvation.webp", "secondchance": "Assets/Images/Mastery/secondchance.webp", "slayer": "Assets/Images/Mastery/slayer.webp", "undying": "Assets/Images/Mastery/undying.webp", "vitality": "Assets/Images/Mastery/vitality.webp"};
 function m179MasterySelection(id){
  try {if(!SV.un.includes(id)||m176Rank(id)<1)return null;
@@ -10157,14 +10157,20 @@ function finishDraft(){ if(A.modeConfig&&A.modeConfig.noDuo){ A.duos=[[],[]]; A.
 function doAIDraftPick(){ if(A.phase!=='draft'||!lobby()) return; const locked=(A.modeConfig&&A.modeConfig.lockedHero)||A.lockedHero; const ids=Object.keys(H).filter(id=>!unavailable44(id,1)); if(!ids.length) return; const ranked=ids.map(id=>({id,score:typeof draftScore==='function'?draftScore(id):Math.random()})).sort((a,b)=>b.score-a.score); const id=ranked[0].id; A.teams[1].push(id); A.turn=0; A.message=(arenaEn()?'Sparring Pals picked ':'Sparring Pals เลือก ')+title(id)+(arenaEn()?' · Your turn':' · ถึงตาคุณ'); if(A.teams[0].length===4&&A.teams[1].length===4){ finishDraft(); } render(); }
 function startDraft(first){ A.phase='draft'; A.draftStarted=true; A.teams=[[],[]]; A.duos=[[],[]]; A.duoTeam=0; A.selected=null; A.filter=-1; A.diceFirst=first; A.diceWinner=first; const oppName=(A.playMode==='friend')?(arenaEn()?'Team B':'ทีม B'):'Sparring Pals'; if(first===1){ A.turn=1; A.message=(A.playMode==='friend'?(arenaEn()?'Team B picks first…':'ทีม B เลือกก่อน…'):(arenaEn()?'Sparring Pals picks first…':'Sparring Pals เลือกก่อน…')); render(); if(A.playMode!=='friend'){ A.draftTimer=setTimeout(()=>{ doAIDraftPick(); },750); } } else { A.turn=0; A.message=(A.playMode==='friend'?(arenaEn()?'Team A picks first · Dice winner':'ทีม A ได้เลือกก่อน · ผู้ชนะเต๋า'):(arenaEn()?'You pick first · Dice winner':'คุณได้เลือกก่อน · ผู้ชนะเต๋า')); render(); } }
 function renderModePhase(){
- const head=`<div class="arena-wrap"><header class="arena-heading"><div><div class="sm" style="letter-spacing:3px;color:#c1af81">MANARA · SPARRING</div><h2>⚔ SPARRING</h2><div class="sm">${arenaEn()?'Pick a mode before you build your team':'เลือกโหมดก่อนจัดทีม'}</div></div><button class="btn2" onclick="arenaClose()">✕ ${arenaEn()?'Back':'กลับ'}</button></header><div class="arena-steps">${['00 '+(arenaEn()?'Pick Mode':'เลือกโหมด'),'01 '+(arenaEn()?'How to Play':'เลือกรูปแบบ'),'02 '+(arenaEn()?'Pick Heroes':'เลือกฮีโร่'),'03 '+(arenaEn()?'Pick Duo':'เลือก Duo'),'04 '+(arenaEn()?'Ready':'พร้อมต่อสู้')].map((s,i)=>`<span class="${i===0?'on':''}">${s}</span>`).join('')}</div>`;
+ const head=`<div class="arena-wrap"><header class="arena-heading"><div><div class="sm" style="letter-spacing:3px;color:#c1af81">MANARA · SPARRING</div><h2>⚔ SPARRING</h2><div class="sm">${arenaEn()?'Choose how to play, then set the rules':'เลือกรูปแบบการเล่น แล้วเลือกกติกา'}</div></div><button class="btn2" onclick="arenaSetupBack()">✕ ${arenaEn()?'Back':'กลับ'}</button></header><div class="arena-steps">${['00 '+(arenaEn()?'How to Play':'เลือกรูปแบบ'),'01 '+(arenaEn()?'Pick Mode':'เลือกโหมด'),'02 '+(arenaEn()?'Pick Heroes':'เลือกฮีโร่'),'03 '+(arenaEn()?'Pick Duo':'เลือก Duo'),'04 '+(arenaEn()?'Ready':'พร้อมต่อสู้')].map((s,i)=>`<span class="${i===(A.phase==='playmode'?0:1)?'on':''}">${s}</span>`).join('')}</div>`;
+ if(A.phase==='confirmRoom'){
+  lobby().innerHTML=head+`<h3>🌐 ${modeName()}</h3><div class="online-rules">${modeRulesHTML()}</div>
+   <button class="btn" onclick="arenaConfirmRoom()">${arenaT('ตกลง · เปิดห้อง','Confirm · open room')}</button>
+   <p role="status" id="arenaHostNotice"></p></div>`;
+  return;
+ }
  if(A.phase==='playmode'){
    const opp=A.playMode==='friend';
-   let h=head+`<div style="padding:10px 4px"><h3 style="font-size:16px">${arenaEn()?'Choose how to play':'เลือกรูปแบบการเล่น'}</h3><div class="sm">${arenaEn()?'After picking a mode, choose your opponent.':'เลือกคู่ต่อสู้หลังเลือกโหมด'}</div><div style="display:grid;gap:10px;margin-top:10px">`
+   let h=head+`<div style="padding:10px 4px"><h3 style="font-size:16px">${arenaEn()?'Choose how to play':'เลือกรูปแบบการเล่น'}</h3><div class="sm">${arenaEn()?'Choose your opponent.':'เลือกคู่ต่อสู้ของคุณ'}</div><div style="display:grid;gap:10px;margin-top:10px">`
    +`<button type="button" onclick="arenaPickPlayMode('ai')" style="text-align:left;background:linear-gradient(rgba(21,16,34,.62),rgba(21,16,34,.72)),var(--arena-bg) center/cover;border:2px solid #d4af3766;border-radius:14px;padding:14px;color:#fff;cursor:pointer"><div style="font-size:26px">🤖</div><b style="font-size:15px">${arenaEn()?'Solo — vs Sparring Pals':'เล่นคนเดียว'}</b><div class="sm" style="color:#c6b9d7;margin-top:2px">${arenaEn()?'Fight Sparring Pals: roll dice, pick heroes, pick Duo, then battle.':'สู้กับ Sparring Pals: ทอยเต๋า เลือกตัวละคร เลือก Duo แล้วเข้าสนาม'}</div></button>`
    +`<button type="button" onclick="arenaPickPlayMode('friend')" style="text-align:left;background:linear-gradient(rgba(21,16,34,.62),rgba(21,16,34,.72)),var(--arena-bg) center/cover;border:2px solid #d4af37;border-radius:14px;padding:14px;color:#fff;cursor:pointer"><div style="font-size:26px">🧝🧙</div><b style="font-size:15px">${arenaEn()?'Play with Friends':'แข่งกับเพื่อน'}</b><div class="sm" style="color:#c6b9d7;margin-top:2px">${arenaEn()?'Duel with a friend — 2 players on one device, take turns sliding gems. Team A vs Team B.':'ประลองกับเพื่อน — เล่น 2 คนบนเครื่องเดียว ผลัดกันเลื่อนเพชร ทีม A ปะทะ ทีม B'}</div></button>`
-   +`<button type="button" onclick="arenaOpenRoom()" style="text-align:left;background:linear-gradient(rgba(21,16,34,.62),rgba(21,16,34,.72)),var(--arena-bg) center/cover;border:2px solid #d4af37;border-radius:14px;padding:14px;color:#fff;cursor:pointer"><div style="font-size:26px">🌐</div><b style="font-size:15px">${arenaEn()?'Play online with a room code':'เล่นออนไลน์ด้วยรหัสห้อง'}</b><div class="sm" style="color:#c6b9d7;margin-top:2px">${arenaEn()?'Play on separate devices. Create a room and share the code, or enter a friend’s code to join.':'เล่นคนละเครื่อง สร้างห้องแล้วส่งรหัสให้เพื่อน หรือใส่รหัสของเพื่อนเพื่อเข้าร่วม'}</div></button>`
-   +`</div><div style="margin-top:12px"><button class="btn2" onclick="arenaBackToMode()">← ${arenaEn()?'Back to modes':'กลับไปเลือกโหมด'}</button></div></div>`;
+   +`<button type="button" onclick="arenaOpenRoom()" style="text-align:left;background:linear-gradient(rgba(21,16,34,.62),rgba(21,16,34,.72)),var(--arena-bg) center/cover;border:2px solid #d4af37;border-radius:14px;padding:14px;color:#fff;cursor:pointer"><div style="font-size:26px">🌐</div><b style="font-size:15px">${arenaEn()?'Sparring Online':'เล่นออนไลน์'}</b><div class="sm" style="color:#c6b9d7;margin-top:2px">${arenaEn()?'Play on separate devices. Create a room and share the code, or enter a friend’s code to join.':'เล่นคนละเครื่อง สร้างห้องแล้วส่งรหัสให้เพื่อน หรือใส่รหัสของเพื่อนเพื่อเข้าร่วม'}</div></button>`
+   +`</div></div>`;
    lobby().innerHTML=h+'</div>'; return;
  }
  if(A.phase==='dice'){
@@ -10228,17 +10234,32 @@ window.arenaCustomPick=(key,val)=>{ var lb=typeof lobby==='function'?lobby():nul
 window.arenaCustomToggle=(key)=>{ var lb=typeof lobby==='function'?lobby():null; var sc=lb?lb.scrollTop:0; if(!A.customSel) A.customSel={level:10,ult:3,first:'dice',turn:'normal',time:20,hp:100,dmg:'1',lock:'',color:'',mirrors:false,noCombo:false,noUlt:false,noDuo:false}; A.customSel[key]=!A.customSel[key]; render(); var lb2=typeof lobby==='function'?lobby():null; if(lb2) lb2.scrollTop=sc; };
 window.arenaPickMode=(mode)=>{
  A.mode=mode;
- if(mode==='normal'){ A.modeConfig={level:10,ultLv:3,bannedColor:null,allowMirrors:false,firstPick:'dice',noCombo:false,noUlt:false,noDuo:false,diceTurn:false,turnTimer:false,turnTime:20,startHP:100,dmgMul:1,lockedHero:null,playMode:'normal'}; A.varietyRules=[]; A.lockedHero=null; A.pendingAfterPlayMode='dice'; A.phase='playmode'; A.diceRolls=null; A.diceWinner=null; render(); }
+ if(mode==='normal'){ A.modeConfig={level:10,ultLv:3,bannedColor:null,allowMirrors:false,firstPick:'dice',noCombo:false,noUlt:false,noDuo:false,diceTurn:false,turnTimer:false,turnTime:20,startHP:100,dmgMul:1,lockedHero:null,playMode:'normal'}; A.varietyRules=[]; A.lockedHero=null; continueWithRules(); }
  else if(mode==='variety'){ if(!A.varietyRules||!A.varietyRules.length) rollVarietyRules(); A.modeConfig=buildConfigFromVariety(); render(); }
  else if(mode==='custom'){ A.phase='custom'; A.customDrop=null; render(); }
 };
 window.arenaRerollVariety=()=>{ rollVarietyRules(); A.modeConfig=buildConfigFromVariety(); render(); };
-window.arenaConfirmVariety=()=>{ A.modeConfig=buildConfigFromVariety(); A.pendingAfterPlayMode='dice'; A.phase='playmode'; A.diceRolls=null; A.diceWinner=null; render(); };
+window.arenaConfirmVariety=()=>{ A.modeConfig=buildConfigFromVariety(); continueWithRules(); };
 window.arenaBackToMode=()=>{ A.mode=null; A.modeConfig=null; A.varietyRules=[]; A.lockedHero=null; A.phase='mode'; render(); };
-window.arenaSaveCustom=()=>{ A.mode='custom'; A.modeConfig=buildConfigFromCustom(); A.lockedHero=A.modeConfig.lockedHero; A.varietyRules=[]; if(A.modeConfig.firstPick==='dice'){ A.pendingAfterPlayMode='dice'; A.phase='playmode'; A.diceRolls=null; A.diceWinner=null; render(); } else { const first=(A.modeConfig.firstPick==='pals')?1:0; A.pendingAfterPlayMode='draft'; A.pendingFirst=first; A.phase='playmode'; render(); } };
+window.arenaSaveCustom=()=>{ A.mode='custom'; A.modeConfig=buildConfigFromCustom(); A.lockedHero=A.modeConfig.lockedHero; A.varietyRules=[]; continueWithRules(); };
+function continueWithRules(){
+ if(A.hostSetup){A.phase='confirmRoom';render();return}
+ if(A.modeConfig.firstPick!=='dice'){startDraft(A.modeConfig.firstPick==='pals'?1:0);return}
+ A.phase='dice';A.diceRolls=null;A.diceWinner=null;render();
+}
+window.arenaConfirmRoom=()=>{
+ if(A.phase!=='confirmRoom'||!A.hostSetup)return;
+ const c=A.modeConfig;
+ onlineConnect(false,null,{...A.hostSetup,config:{...c,mode:A.mode,firstPick:c.firstPick==='you'?'host':c.firstPick==='pals'?'guest':'dice',rules:A.varietyRules.slice()}});
+};
+window.arenaSetupBack=()=>{
+ if(window.ManaOnline?.pending)return;
+ if(A.phase==='playmode'){arenaClose();return}
+ if(A.phase!=='mode'){arenaBackToMode();return}
+ if(A.hostSetup){const form=A.hostSetup;arenaClose();onlineOpen(form);return}
+ A.phase='playmode';render();
+};
 window.arenaOpenRoom=()=>{
- const c=A.modeConfig||{};
- window.onlinePending={config:{...c,mode:A.mode,firstPick:c.firstPick==='you'?'host':c.firstPick==='pals'?'guest':'dice',rules:(A.varietyRules||[]).slice()}};
  if(typeof window.onlineOpen!=='function'){
    if(['file:','content:'].includes(location.protocol)){
      M(arenaEn()?'<p>Open ManaRa on Railway to play online.</p><a class="btn" href="https://manara-gemlink.up.railway.app/">Open online game</a>':'<p>เปิด ManaRa บน Railway เพื่อเล่นออนไลน์</p><a class="btn" href="https://manara-gemlink.up.railway.app/">เปิดเกมออนไลน์</a>');
@@ -10247,9 +10268,9 @@ window.arenaOpenRoom=()=>{
    }
    return;
  }
- window.onlineOpen();arenaClose();
+ arenaClose();window.onlineOpen(null,true);
 };
-window.arenaPickPlayMode=(m)=>{ A.playMode=m; A.duoTeam=0; if(A.pendingAfterPlayMode==='draft'){ const f=A.pendingFirst||0; A.diceFirst=f; A.diceWinner=f; A.diceRolls=null; startDraft(f); } else { A.phase='dice'; A.diceRolls=null; A.diceWinner=null; render(); } };
+window.arenaPickPlayMode=m=>{A.playMode=m;A.duoTeam=0;arenaBackToMode()};
 window.arenaRollDice=()=>{
  if(A.phase!=='dice') return;
  const btn=document.getElementById('arenaDiceBtn'); if(btn) btn.disabled=true;
@@ -10283,7 +10304,7 @@ window.sparDuoCard=function(k,state){
 };
 function duoGrid134(keys,selectable=false,picked=false){const dl=A.duos[A.duoTeam||0]||[];return '<div class="arena-duo-grid134">'+keys.map(k=>duocard(k,selectable?dl.includes(k):picked,selectable&&!dl.includes(k)&&dl.some(x=>clash(x,k)),selectable)).join('')+'</div>';}
 
-function render(){if(!lobby())return;if(A.phase==='mode'||A.phase==='dice'||A.phase==='custom'||A.phase==='playmode'){renderModePhase();return;}const step=A.phase==='draft'?0:A.phase==='duo'?1:2;let h=`<div class="arena-wrap"><header class="arena-heading"><div><div class="sm" style="letter-spacing:3px;color:#c1af81">MANARA · SPARRING</div><h2>⚔ SPARRING</h2><div class="sm">จัดทีมของคุณ แล้วท้าดวล Sparring Pals</div></div><button class="btn2" onclick="arenaClose()">✕ กลับ</button></header><div class="arena-steps">${['02 เลือกฮีโร่','03 เลือก Duo','04 พร้อมต่อสู้'].map((s,i)=>`<span class="${i===step?'on':''}">${s}</span>`).join('')}</div>`;
+function render(){if(!lobby())return;if(A.phase==='confirmRoom'||A.phase==='mode'||A.phase==='dice'||A.phase==='custom'||A.phase==='playmode'){renderModePhase();return;}const step=A.phase==='draft'?0:A.phase==='duo'?1:2;let h=`<div class="arena-wrap"><header class="arena-heading"><div><div class="sm" style="letter-spacing:3px;color:#c1af81">MANARA · SPARRING</div><h2>⚔ SPARRING</h2><div class="sm">จัดทีมของคุณ แล้วท้าดวล Sparring Pals</div></div><button class="btn2" onclick="arenaClose()">✕ กลับ</button></header><div class="arena-steps">${['02 เลือกฮีโร่','03 เลือก Duo','04 พร้อมต่อสู้'].map((s,i)=>`<span class="${i===step?'on':''}">${s}</span>`).join('')}</div>`;
 A.teams.forEach((ids,i)=>{h+=`<section class="arena-team ${A.phase==='draft'&&A.turn===i?'active':''}"><div class="arena-team-head"><b style="color:${i?'#ff8e9e':'#80d5ff'}">${i?(A.playMode==='friend'?'ทีม B · เพื่อน':'Sparring Pals'):(A.playMode==='friend'?'ทีม A':'ทีม A · คุณ')}</b><span class="sm">${A.phase==='draft'&&A.turn===i?'กำลังเลือก':''}</span><button class="btn2" onclick="sparPreview(${i})">💞 Sparring</button></div><div class="arena-slots">${slots(ids)}</div></section>`;});
 h+=`<div class="arena-status" role="status" aria-live="polite">${A.message}</div>`; if(A.mode){ h+=`<div style="margin:8px 0 4px;padding:8px;border:1px solid #d4af3766;border-radius:10px;background:#00000040"><b style="font-size:12px;color:#ffd34d">${modeName()}</b> <span style="font-size:11px">${A.diceRolls?('🎲 '+(A.diceWinner===0?(arenaEn()?'You won dice':'คุณชนะเต๋า'):(arenaEn()?'Pals won dice':'Pals ชนะเต๋า'))+' '+A.diceRolls[0]+' vs '+A.diceRolls[1]):''}</span><div style="margin-top:4px">${modeRulesHTML()}</div></div>`; }
 if(A.phase==='draft'){h+=`<div class="arena-filters"><button class="${A.filter===-1?'on':''}" onclick="arenaFilter(-1)">ทั้งหมด</button>${HX.slice(0,5).map((c,i)=>`<button class="${A.filter===i?'on':''}" onclick="arenaFilter(${i})"><span style="color:${c}">●</span></button>`).join('')}</div><div class="arena-heroes">`;Object.keys(H).filter(id=>A.filter<0||H[id][2]===A.filter).forEach(id=>{const owner=A.modeConfig&&A.modeConfig.allowMirrors?(A.teams[A.turn].includes(id)?A.turn:-1):A.teams.findIndex(t=>t.includes(id));const isLocked=banned44(id);h+=`<button type="button" class="arena-hero hc ${A.selected===id?'selected':''} ${owner>=0?'taken':''}" style="--hero-color:${col(id)};${isLocked?'opacity:.45;filter:grayscale(1)':''}" ${owner>=0||(A.playMode!=='friend'&&A.turn===1)||isLocked?'disabled':''} onclick="arenaSelect('${id}')"><img src="${IM[id]}" alt="${title(id)}">${isLocked?`<span class="arena-owner" style="background:#ff2d55">🔒 ${arenaEn()?'Banned':'แบน'}</span>`:owner>=0?`<span class="arena-owner">${owner?(A.playMode==='friend'?(owner?'ทีม B เลือกแล้ว':'ทีม A เลือกแล้ว'):'Sparring Pals เลือกแล้ว'):'ทีมของคุณ'}</span>`:''}<b>${title(id)}</b><small>${H[id][1]} · Lv ${(A.modeConfig&&A.modeConfig.level)||10}</small></button>`});h+='</div>';if(A.selected){const id=A.selected;h+=`<div class="arena-detail"><img src="${IM[id]}"><div><b>${title(id)} · ${H[id][1]}</b><p>✨ ${H[id][3]}: ${H[id][4]}</p><p class="sm">ติดตัว: ${H[id][5]}</p></div></div>`;}}
@@ -10295,7 +10316,7 @@ if(A.phase==='duo')h+=`<small>เลือกแล้ว ${A.duos[A.duoTeam||0]
 if(A.phase==='ready')h+='<small>พร้อมแล้วทั้งสองทีม</small><button class="btn" onclick="arenaStartBattle()">⚔ เข้าสู่สนาม</button>';
 if(arenaEn()){h=h.split('จัดทีมของคุณ แล้วท้าดวล Sparring Pals').join('Build your team and duel the Sparring Pals').split('✕ กลับ').join('✕ Back').split('01 เลือกฮีโร่').join('01 Pick Heroes').split('02 เลือก Duo').join('02 Pick Duo').split('03 พร้อมต่อสู้').join('03 Ready to Fight').split('Sparring Pals').join('Sparring Pals').split('ทีม A · คุณ').join('Team A · You').split('· กำลังเลือก').join('· Selecting...').split('>ทั้งหมด</button>').join('>All</button>').split('Sparring Pals เลือกแล้ว').join('Picked by Sparring Pals').split('ทีมของคุณ').join('Your Team').split('ติดตัว:').join('Passive:').split('เลือกท่าประสานของทีมคุณ').join('Choose Duo moves for your team').split('ทุกคู่ปลดล็อกใน SPARRING • เลือก 2 ท่าโดยไม่ใช้ฮีโร่ซ้ำกัน').join('All pairs unlocked in SPARRING • Pick 2 moves without reusing a hero').split('แตะท่าที่เลือกเพื่อยกเลิกได้').join('Tap a picked move to cancel').split('ท่า Duo ของคุณ').join('Your Duo Moves').split('ท่า Duo ของ Sparring Pals').join('Sparring Pals Duo Moves').split('ใช้กระดาน เพชรพิเศษ พาสซีฟ อัลติ และ Duo ตามระบบเกมเดิม').join('Board, special gems, passives, ults and Duos follow the original rules').split('ฝ่ายเริ่มตามผลเต๋าหรือกฎที่เลือก · Sparring Pals เลือกเดินและใช้สกิลเอง · แตะฮีโร่ฝั่งบนเพื่อล็อกเป้า').join('First move follows the dice or selected rules · Sparring Pals picks its own moves and skills · Tap an enemy hero on top to lock target').split('ไม่มีการใช้บัฟอาหารหรือเปลี่ยนค่าความสัมพันธ์และทรัพยากรในเซฟ').join('No food buffs, and no changes to affinity or save resources').split('Sparring Pals กำลังเลือกทีม…').join('Sparring Pals is picking its team…').split('แตะฮีโร่เพื่อดูรายละเอียดก่อนยืนยัน').join('Tap a hero to view details before confirming').split('ยืนยันฮีโร่').join('Confirm Hero').split('เลือกแล้ว ').join('Picked ').split('/2 ท่า').join('/2 moves').split('ยืนยันท่า Duo →').join('Confirm Duo Moves →').split('พร้อมแล้วทั้งสองทีม').join('Both teams are ready').split('⚔ เข้าสู่สนาม').join('⚔ Enter Arena').split('ช่อง ').join('Slot ').split('มีตัวละครร่วมกับท่าที่เลือก').join('Shares a hero with the picked move').split('คุณเลือกฮีโร่ 1 คน แล้ว Sparring Pals จะเลือกสลับกัน · ห้ามซ้ำทั้งสองทีม').join('You pick 1 hero, then Sparring Pals picks in turn · No duplicates across teams').split('Sparring Pals กำลังเลือกฮีโร่ให้เข้ากับทีม…').join('Sparring Pals is picking a hero to fit its team…').split('Sparring Pals เลือก Duo แล้ว ตรวจทีมก่อนเริ่มต่อสู้').join('Sparring Pals picked its Duos. Check both teams before battle').split('จัดทีมครบแล้ว เลือก Duo 2 ท่าสำหรับทีม A').join('Team complete. Pick 2 Duo moves for Team A').split('Sparring Pals เลือก ').join('Sparring Pals picked ').split(' · ถึงตาคุณ').join(' · Your turn').split('เลือก ').join('Pick ');} 
 lobby().innerHTML=h+'</div></footer>';}
-window.arenaOpen=()=>{if(A.active||lobby())return;Object.assign(A,{phase:'mode',turn:0,teams:[[],[]],duos:[[],[]],selected:null,filter:-1,round:1,ending:false,mode:null,modeConfig:null,varietyRules:[],lockedHero:null,diceFirst:0,diceRolls:null,diceWinner:null,draftStarted:false,message:''});const e=document.createElement('section');e.id='arenaLobby';e.style.setProperty('--arena-bg',`url("${IM.bgS||IM.bgV}")`);document.body.appendChild(e);render();};
+window.arenaOpen=()=>{if(A.active||lobby())return;Object.assign(A,{phase:'playmode',hostSetup:null,playMode:'ai',turn:0,teams:[[],[]],duos:[[],[]],selected:null,filter:-1,round:1,ending:false,mode:null,modeConfig:null,varietyRules:[],lockedHero:null,diceFirst:0,diceRolls:null,diceWinner:null,draftStarted:false,message:''});const e=document.createElement('section');e.id='arenaLobby';e.style.setProperty('--arena-bg',`url("${IM.bgS||IM.bgV}")`);document.body.appendChild(e);render();};
 window.arenaClose=()=>{if(A.active){if(busy||(A.playMode!=='friend'&&A.turn===1))return;arenaPause();return;}clearTimeout(A.draftTimer);clearTurnTimer();lobby()?.remove();A.phase='closed';};
 window.arenaFilter=c=>{A.filter=c;render();};
 window.arenaSelect=id=>{if(A.phase!=='draft'||(A.playMode!=='friend'&&A.turn)||!H[id]||unavailable44(id,A.turn))return;const locked=(A.modeConfig&&A.modeConfig.lockedHero)||A.lockedHero;if(id===locked)return;A.selected=id;render();};
@@ -16851,23 +16872,33 @@ async function refreshDirectory(list){
   if(list.isConnected&&!list.hidden&&!N.session)directoryTimer=setTimeout(()=>refreshDirectory(list),4000);
  }
 }
-window.onlineOpen=()=>{
+window.onlineOpen=(form=null,createTab=false)=>{
  if(N.session){N.stopped=false;poll();return}
- const code=new URL(location.href).searchParams.get('room')||'',cfg=window.onlinePending?.config;
+ const code=new URL(location.href).searchParams.get('room')||'';
  M(`<div class="online-box"><h2>🌐 Sparring Online</h2>
  <label>${tr('ชื่อผู้เล่น','Player name')}<input id="onlineName" maxlength="24" autocomplete="nickname"></label>
  <div class="online-actions"><button class="btn2" data-room-tab="list" onclick="onlineEntryTab(true)">${tr('🌐 ห้องที่เปิดอยู่','🌐 Open rooms')}</button><button class="btn2" data-room-tab="invite" onclick="onlineEntryTab(false)">${tr('สร้าง / ใช้รหัส','Create / use code')}</button></div>
  <div id="onlineDirectory">${tr('กำลังค้นหาห้อง…','Finding rooms…')}</div>
- <div id="onlineInvite"><div class="online-rules"><b>${esc(MODE_NAME(cfg?.mode))}</b> ${ruleChips(cfg||{level:10,ultLv:3})}</div>
+ <div id="onlineInvite">
  <label>${tr('ประเภทห้อง','Room visibility')}<select id="onlineVisibility"><option value="private">${tr('ส่วนตัว · เชิญด้วยรหัส','Private · invite by code')}</option><option value="public">${tr('สาธารณะ · แสดงในรายการ','Public · show in room list')}</option></select></label>
- <button class="btn" onclick="onlineConnect(false)">${tr('สร้างห้อง','Create room')}</button>
+ <button class="btn" onclick="onlineChooseRoomMode()">${tr('สร้างห้อง','Create room')}</button>
  <label>${tr('รหัสห้อง','Room code')}<input id="onlineCode" maxlength="6" placeholder="ABC234" value="${esc(code)}" autocapitalize="characters"></label>
  <button class="btn2" onclick="onlineConnect(true)">${tr('เข้าห้องด้วยรหัส','Join by code')}</button></div><p id="onlineNotice" role="status"></p></div>`);
  const list=document.getElementById('onlineDirectory');
  list.onclick=event=>{const button=event.target.closest('[data-room-code]');if(button)onlineConnect(true,button.dataset.roomCode)};
- onlineEntryTab(!code);
+ if(form){
+  document.getElementById('onlineName').value=form.name;
+  document.getElementById('onlineVisibility').value=form.visibility;
+ }
+ onlineEntryTab(!code&&!form&&!createTab);
 };
-window.onlineConnect=async (join,listedCode)=>{if(N.pending)return;N.pending=true;try{tryPlay();void v131Init();window.ManaUserSFX140?.preload?.();window.ManaCustomSFX141?.preload?.();const result=await api(join?'join':'create',{name:document.getElementById('onlineName').value,code:listedCode||document.getElementById('onlineCode').value.trim().toUpperCase(),fromList:!!listedCode,visibility:join?undefined:document.getElementById('onlineVisibility').value,config:join?undefined:{...window.onlinePending?.config,costumes:window.manaRoomHostCostumes?.()}});window.onlinePending=null;N.session={code:result.room.code,token:result.token,side:result.side};sessionStorage.setItem('manara-online',JSON.stringify(N.session));N.selected=[];N.stopped=false;cm();await update(result.room);poll()}catch(e){const messages={'ห้องนี้เต็มแล้ว':'This room is full.','ห้องนี้ไม่เปิดรับผู้เล่นแล้ว':'This room is no longer open.','ไม่พบห้อง หรือห้องหมดอายุ':'Room not found or expired.','กรอกชื่อ 1–24 ตัวอักษร':'Enter a name (1–24 characters).'};toast(tr(e.message,messages[e.message]||e.message));if(listedCode)onlineEntryTab(true)}finally{N.pending=false}};
+window.onlineChooseRoomMode=()=>{
+ const name=document.getElementById('onlineName').value.trim();
+ if(!name){toast(tr('กรอกชื่อผู้เล่นก่อนสร้างห้อง','Enter your name to create a room'));return}
+ const visibility=document.getElementById('onlineVisibility').value;
+ cm();arenaOpen();ManaArena.hostSetup={name,visibility};arenaBackToMode();
+};
+window.onlineConnect=async (join,listedCode,host)=>{if(N.pending||(!join&&!host))return;N.pending=true;try{tryPlay();void v131Init();window.ManaUserSFX140?.preload?.();window.ManaCustomSFX141?.preload?.();const result=await api(join?'join':'create',{name:host?.name??document.getElementById('onlineName').value,code:join?(listedCode||document.getElementById('onlineCode').value.trim().toUpperCase()):undefined,fromList:!!listedCode,visibility:host?.visibility,config:join?undefined:{...host.config,costumes:window.manaRoomHostCostumes?.()}});if(host){arenaClose();ManaArena.hostSetup=null}N.session={code:result.room.code,token:result.token,side:result.side};sessionStorage.setItem('manara-online',JSON.stringify(N.session));N.selected=[];N.stopped=false;cm();await update(result.room);poll()}catch(e){const messages={'ห้องนี้เต็มแล้ว':'This room is full.','ห้องนี้ไม่เปิดรับผู้เล่นแล้ว':'This room is no longer open.','ไม่พบห้อง หรือห้องหมดอายุ':'Room not found or expired.','กรอกชื่อ 1–24 ตัวอักษร':'Enter a name (1–24 characters).'};const msg=tr(e.message,messages[e.message]||e.message);const notice=host&&document.getElementById('arenaHostNotice');if(notice)notice.textContent=msg;else toast(msg);if(listedCode)onlineEntryTab(true)}finally{N.pending=false}};
 window.onlineOptions=()=>{document.getElementById('onlineOptions')?.remove();const o=document.createElement('div');o.id='onlineOptions';o.innerHTML=`<div class="online-options-box"><b>⚙ Option</b><button class="btn2" data-fullscreen-button aria-pressed="${fullScreenActive()}" onclick="toggleOptionFullscreen()">${fullScreenLabel()}</button><button class="btn2" onclick="document.getElementById('onlineOptions').remove()">${tr('ปิด','Close')}</button></div>`;document.body.append(o)};
 window.onlineCopy=async()=>{const link=new URL(location.href);link.searchParams.set('room',N.session.code);try{await navigator.clipboard.writeText(link.href);toast('คัดลอกลิงก์แล้ว')}catch{toast('รหัสห้อง: '+N.session.code)}};
 window.onlineRematch=()=>send({type:'rematch'});
@@ -27469,7 +27500,8 @@ const m1872Badge=document.getElementById('mana-version-label');if(m1872Badge)m18
 .online-room-row small{display:block}.online-room-row b{overflow-wrap:anywhere}.online-room-row button{flex:none}
 #onlineDirectory{max-height:38vh;overflow:auto}.online-box [data-room-tab][aria-pressed="true"]{border-color:#e2b75e;color:#ffdc82}
 </style>
-<script>PN.unshift({v:GAME_VERSION,d:'25 Nov 2026',th:['ดูห้อง Sparring สาธารณะและกดเข้าร่วม หรือสร้างห้องส่วนตัวเพื่อเชิญเพื่อน'],en:['Browse and join public Sparring rooms, or create a private room to invite friends.']});</script>
+<script>PN.unshift({v:'1.87.4',d:'25 Nov 2026',th:['ดูห้อง Sparring สาธารณะและกดเข้าร่วม หรือสร้างห้องส่วนตัวเพื่อเชิญเพื่อน'],en:['Browse and join public Sparring rooms, or create a private room to invite friends.']});</script>
+<script>PN.unshift({v:GAME_VERSION,d:'26 Nov 2026',th:['Sparring เลือกรูปแบบการเล่นก่อน เจ้าของห้องออนไลน์เลือกโหมดและยืนยันก่อนเปิดห้อง'],en:['Choose how to play first. Online hosts select and confirm rules before opening their room.']});</script>
 </body>
 
 
