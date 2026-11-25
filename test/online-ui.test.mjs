@@ -105,3 +105,39 @@ test('directory opens on a normal entry, while invite links open the code form',
   }
  }
 });
+
+test('Sparring chooses opponent first and only a confirmed host opens the room',async()=>{
+ const {Engine}=await import('../engine.mjs');
+ const engine=new Engine(),c=engine.ctx,arena=c.ManaArena;
+ const nodes=new Map();
+ c.document.getElementById=id=>nodes.get(id);
+ c.document.body.appendChild=node=>{nodes.set(node.id,node);node.remove=()=>nodes.delete(node.id)};
+ const calls=[];
+ c.onlineOpen=(...args)=>calls.push(args);
+ c.onlineConnect=(...args)=>calls.push(args);
+ c.arenaOpen();
+ assert.equal(arena.phase,'playmode');
+ c.arenaPickPlayMode('friend');
+ assert.equal(arena.phase,'mode');
+ c.arenaPickMode('normal');
+ assert.equal(arena.phase,'dice');
+ assert.equal(arena.playMode,'friend');
+ c.arenaClose();c.arenaOpen();c.arenaOpenRoom();
+ assert.deepEqual(calls.pop(),[null,true]);
+ for(const mode of ['normal','variety','custom']){
+  c.arenaOpen();arena.hostSetup={name:'Host',visibility:'public'};c.arenaBackToMode();
+  c.arenaPickMode(mode);
+  if(mode==='variety')c.arenaConfirmVariety();
+  if(mode==='custom'){arena.customSel={first:'pals',noDuo:true};c.arenaSaveCustom()}
+  assert.equal(arena.phase,'confirmRoom');
+  assert.equal(calls.length,0);
+  c.arenaConfirmRoom();
+  const [, ,host]=calls.pop();
+  assert.equal(host.config.mode,mode);
+  assert.equal(host.visibility,'public');
+  if(mode==='custom'){assert.equal(host.config.firstPick,'guest');assert.equal(host.config.noDuo,true)}
+  if(mode==='variety')assert.equal(host.config.rules.length,3);
+  c.arenaSetupBack();c.arenaSetupBack();
+  assert.equal(calls.pop()[0].name,'Host');
+ }
+});
