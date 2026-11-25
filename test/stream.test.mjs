@@ -7,6 +7,15 @@ function reader(res){const dec=new TextDecoder(),rd=res.body.getReader();let buf
 test('live stream pushes room changes without polling and rematch restarts the same room',async()=>{
  const {p,base}=await server();
  try{
+  const invite=await fetch(base+'/?room=ABC234');
+  const game=await invite.text();
+  for(const path of ['Assets/Audio/BGM/field.mp3','Assets/Audio/SFX/Custom/26_start_battle.mp3','Assets/Audio/SFX/Elemental/red_attack.mp3']){
+   assert.ok(game.includes(path));
+   const clip=await fetch(new URL(path,invite.url));
+   assert.equal(clip.status,200);
+   assert.equal(clip.headers.get('content-type'),'audio/mpeg');
+   assert.ok((await clip.arrayBuffer()).byteLength>0);
+  }
   const health=await fetch(base+'/api/status');
   assert.equal(health.status,200);
   assert.deepEqual(await health.json(),{ok:true});

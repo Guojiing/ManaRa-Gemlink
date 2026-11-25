@@ -33,7 +33,12 @@ async function serverActionInner(a){
  const A=ManaArena;if(A.ending)throw Error('Match finished');if(busy)throw Error('Busy');
  if(a.type==='forfeit'){A.finish(1-A.turn);return}
  if(a.type==='timeout'){const mv=A.debug.bestMove();if(!mv)throw Error('No legal move');a={type:'move',cells:mv}}
- if(Number.isInteger(a.target)){if(a.target<0||a.target>3||st.Es[a.target].hp<=0)throw Error('Invalid target');st.E=st.Es[a.target]}
+ if(a.target!==undefined){
+  const target=Number.isInteger(a.target)&&st.Es[a.target];
+  if(!target||target.hp<=0||!targetAllowed42(target))throw Error('Invalid target');
+  st.E=target;
+ }
+ legalTarget42();
  if(a.type==='move'){
  const v=a.cells;if(!Array.isArray(v)||v.length!==4||!v.every(x=>Number.isInteger(x)&&x>=0&&x<8)||Math.abs(v[0]-v[2])+Math.abs(v[1]-v[3])!==1)throw Error('Invalid move');
  if(LK[v[0]][v[1]]||LK[v[2]][v[3]]||G[v[0]][v[1]]<0||G[v[2]][v[3]]<0)throw Error('Blocked cell');

@@ -28,3 +28,55 @@ test('Draft phase hides the dice panel, shows the roll winner banner and an Opti
  assert.match(root.innerHTML,/onlineOptions\(\)/);
 });
 
+
+test('the inline client clears Duo choices for both players only when the room game changes',async()=>{
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const update=html.match(/async function update\(r\)\{[\s\S]*?(?=\n\/\/ Shared Ultimate\/Duo)/)[0];
+ const select=html.match(/^window.onlineDuo=k=>.*$/m)[0];
+ for(const side of [0,1]){
+  const room={code:'ABC234',game:1,revision:10,phase:'duo'};
+  const context={N:{room,session:{side},selected:['a|b','c|d'],target:3},document:{getElementById:()=>({})},renderLobby(){},window:null};
+  context.window=context;
+  vm.createContext(context);
+  vm.runInContext(update+'\n'+select,context);
+  await context.update({...room,revision:11});
+  assert.equal(context.N.selected.length,2);
+  await context.update({...room,revision:12,game:2});
+  assert.equal(context.N.selected.length,0);
+  assert.equal(context.N.target,0);
+  context.onlineDuo('e|f');
+  context.onlineDuo('g|h');
+  assert.equal(context.N.selected.join(','),'e|f,g|h');
+ }
+});
+
+test('the online status compositor paints and clears buffs and debuffs for either player perspective',()=>{
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const compositor=html.match(/<script id="mana173-render-morph">([\s\S]*?)<\/script>/)[1];
+ function card(){
+  return {badges:new Map(),classList:{toggle(){}},querySelector(sel){return this.badges.get(sel.slice(10))},querySelectorAll:()=>[],
+   appendChild(el){this.badges.set(el.className,el);el.remove=()=>this.badges.delete(el.className)}};
+ }
+ const cards=[card(),card()];
+ const states=[{hh:[100],ws:2,fr:1},{hh:[100],rage:3,stun:[1]}];
+ const ids=[['silas'],['ignis']];
+ for(const side of [0,1]){
+  const context={document:{body:{classList:{contains:()=>true}},getElementById:()=>({classList:{contains:()=>true}}),
+   querySelectorAll:sel=>[cards[sel.includes('#party')?0:1]],createElement:()=>({})},setInterval(){},
+   st:states[side],ManaArena:{active:true,states:[states[side],states[1-side]],teams:[ids[side],ids[1-side]]}};
+  context.window=context;
+  vm.createContext(context);
+  vm.runInContext(compositor,context);
+  context.Mana173.sync();
+  const badges=cards.map(c=>c.badges.get('m173-card-status').innerHTML);
+  assert.match(badges[side],/🏔️/);
+  assert.match(badges[1-side],/❄️.*💫|💫.*❄️/);
+  assert.match(badges[1-side],/🔥/);
+  assert.ok(badges[1-side].indexOf('negative')<badges[1-side].indexOf('positive'));
+  states[0].ws=0;states[0].fr=0;states[1].stun[0]=0;
+  context.Mana173.sync();
+  assert.equal(cards[side].badges.has('m173-card-status'),false);
+  assert.doesNotMatch(cards[1-side].badges.get('m173-card-status').innerHTML,/negative/);
+  states[0].ws=2;states[0].fr=1;states[1].stun[0]=1;
+ }
+});
