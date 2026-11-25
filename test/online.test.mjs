@@ -105,3 +105,15 @@ test('online Grimm is protected on both sides until his revive and inactive hero
  assert.equal(vm.runInContext("hasResist('poison')",e.ctx),null);
  assert.equal(vm.runInContext("hasImmunity('freeze')",e.ctx),null);
 });
+
+test('public rooms hide while host is absent and after leaving',async()=>{
+ let now=1;
+ const rooms=new Rooms({now:()=>now}),host=rooms.create('Host',{},'public'),code=host.room.code;
+ now+=10001;
+ assert.deepEqual(rooms.publicRooms(),[]);
+ assert.throws(()=>rooms.join(code,'Guest',true));
+ await rooms.poll(code,host.token);
+ assert.equal(rooms.publicRooms().length,1);
+ await rooms.action(code,host.token,{id:'leave',revision:0,action:{type:'leave'}});
+ assert.deepEqual(rooms.publicRooms(),[]);
+});

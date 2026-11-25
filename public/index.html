@@ -1148,7 +1148,7 @@ function m176Rank(id){let l=Number(lv(id))||0;return l>=30?3:l>=20?2:l>=10?1:0;}
 function m176Live(id){return typeof st!=="undefined"&&st&&!st.arena&&!window.ManaArena?.active&&SV.team.includes(id)&&st.hh[SV.team.indexOf(id)]>0;}
 function m176R(id){return m176Live(id)?m176Rank(id):0;}
 function m176P(id,key){return typeof SV!=="undefined"&&SV.heroV151?.mastery?.[id]===key?m176R(id):0;}
-const GAME_VERSION = "1.87.3";
+const GAME_VERSION = "1.87.4";
 const M179_MASTERY_ART = {"afterlife": "Assets/Images/Mastery/afterlife.webp", "bulwark": "Assets/Images/Mastery/bulwark.webp", "channeler": "Assets/Images/Mastery/channeler.webp", "destroyer": "Assets/Images/Mastery/destroyer.webp", "disruptor": "Assets/Images/Mastery/disruptor.webp", "enchanter": "Assets/Images/Mastery/enchanter.webp", "executioner": "Assets/Images/Mastery/executioner.webp", "fortitude": "Assets/Images/Mastery/fortitude.webp", "recovery": "Assets/Images/Mastery/recovery.webp", "restoration": "Assets/Images/Mastery/restoration.webp", "salvation": "Assets/Images/Mastery/salvation.webp", "secondchance": "Assets/Images/Mastery/secondchance.webp", "slayer": "Assets/Images/Mastery/slayer.webp", "undying": "Assets/Images/Mastery/undying.webp", "vitality": "Assets/Images/Mastery/vitality.webp"};
 function m179MasterySelection(id){
  try {if(!SV.un.includes(id)||m176Rank(id)<1)return null;
@@ -16828,8 +16828,46 @@ function install(){}
 
 const MODE_NAME=m=>({normal:tr('โหมดปกติ','Normal'),variety:tr('โหมดวาไรตี้','Variety'),custom:tr('โหมดปรับแต่ง','Custom')}[m]||tr('โหมดปกติ','Normal'));
 function ruleChips(c){c=c||{};const x=[];if(c.bannedColor!=null)x.push('🚫 '+tr('แบนสี ','Color ban: ')+tr(['แดง','ฟ้า','เขียว','เหลือง','ม่วง'][c.bannedColor],['Red','Blue','Green','Yellow','Purple'][c.bannedColor]));if(c.allowMirrors)x.push('🪞 '+tr('เลือกซ้ำข้ามทีม','Mirror picks'));if(c.lockedHero)x.push('🚫 '+tr('แบน: ','Banned: ')+name(c.lockedHero));if(c.noCombo)x.push('💎 '+tr('ไม่นับคอมโบ','No Combo'));if(c.noUlt)x.push('⚡ '+tr('อัลติไม่ทำงาน','No Ult'));if(c.noDuo)x.push('🤝 '+tr('ดูโอ้ไม่ทำงาน','No Duo'));if(c.beast==='limited')x.push('🐲 '+tr('สัตว์เทพ: จำกัด','Divine Beast: limited'));if(c.beast==='off')x.push('🐲 '+tr('สัตว์เทพ: ปิด','Divine Beast: off'));if(c.diceTurn)x.push('🎲 '+tr('ทอยเต๋าทุกเทิร์น','Dice every turn'));if(c.startHP&&c.startHP!==100)x.push('❤ '+tr('เริ่มเลือด ','Start HP ')+c.startHP+'%');if(c.dmgMul&&c.dmgMul!==1)x.push('💥 '+tr('ดาเมจ x','Damage x')+c.dmgMul);if(c.firstPick==='host')x.push('☝ '+tr('เจ้าของห้องเลือกก่อน','Host picks first'));if(c.firstPick==='guest')x.push('☝ '+tr('ผู้เข้าห้องเลือกก่อน','Guest picks first'));x.push('Lv '+(c.level||10)+' · Ult Lv '+(c.ultLv||3));x.push('⏱ '+(c.turnTimer?c.turnTime:30)+tr(' วิ/เทิร์น','s/turn'));return x.map(t=>'<span class="online-chip">'+esc(t)+'</span>').join('')}
-window.onlineOpen=()=>{if(N.session){N.stopped=false;poll();return}const code=new URL(location.href).searchParams.get('room')||'',cfg=window.onlinePending&&window.onlinePending.config||null;M(`<div class="online-box"><small>MANARA · SPARRING · 🌐 ONLINE</small><h2>🌐 เล่นกับเพื่อน</h2><p class="sm">สร้างห้องแล้วส่งรหัสให้เพื่อน · ทีมละ 4 คน</p><div class="online-rules"><b>${esc(MODE_NAME(cfg?cfg.mode:'normal'))}</b> ${ruleChips(cfg||{level:10,ultLv:3})}</div><p class="sm">${tr('ผู้เข้าห้องจะใช้กติกาของเจ้าของห้อง','Guests play by the room owner\'s rules')}</p><label>ชื่อผู้เล่น<input id="onlineName" maxlength="24" placeholder="ชื่อของคุณ" autocomplete="nickname"></label><label>รหัสห้อง<input id="onlineCode" maxlength="6" placeholder="เช่น ABC234" value="${esc(code)}" autocapitalize="characters"></label><div class="online-actions"><button class="btn" onclick="onlineConnect(false)">สร้างห้อง</button><button class="btn2" onclick="onlineConnect(true)">เข้าห้อง</button></div><p id="onlineNotice" role="status"></p></div>`)};
-window.onlineConnect=async join=>{if(N.pending)return;N.pending=true;try{tryPlay();void v131Init();window.ManaUserSFX140?.preload?.();window.ManaCustomSFX141?.preload?.();const result=await api(join?'join':'create',{name:document.getElementById('onlineName').value,code:document.getElementById('onlineCode').value.trim().toUpperCase(),config:join?undefined:{...window.onlinePending?.config,costumes:window.manaRoomHostCostumes?.()}});window.onlinePending=null;N.session={code:result.room.code,token:result.token,side:result.side};sessionStorage.setItem('manara-online',JSON.stringify(N.session));N.selected=[];N.stopped=false;cm();await update(result.room);poll()}catch(e){toast(e.message)}finally{N.pending=false}};
+let directoryTimer;
+window.onlineEntryTab=function(directory){
+ const list=document.getElementById('onlineDirectory');
+ document.getElementById('onlineInvite').hidden=directory;
+ list.hidden=!directory;
+ for(const button of document.querySelectorAll('[data-room-tab]'))button.setAttribute('aria-pressed',String(button.dataset.roomTab===(directory?'list':'invite')));
+ clearTimeout(directoryTimer);
+ if(directory)refreshDirectory(list);
+};
+async function refreshDirectory(list){
+ if(!list.isConnected||list.hidden||!list.getClientRects().length||N.session||list.dataset.loading)return;
+ list.dataset.loading='1';
+ try{
+  const {rooms}=await api('rooms',{});
+  if(!list.isConnected||list.hidden)return;
+  list.innerHTML=rooms.length?rooms.map(room=>`<div class="online-room-row"><div><b>${esc(room.host)}</b><small>${esc(MODE_NAME(room.mode))} · ${room.players}/${room.capacity}</small></div><button type="button" class="btn2" data-room-code="${esc(room.code)}">${tr('เข้าร่วม','Join')}</button></div>`).join(''):tr('ยังไม่มีห้องสาธารณะเปิดอยู่','No public rooms are open.');
+ }catch{
+  list.textContent=tr('โหลดรายชื่อห้องไม่ได้ กำลังลองอีกครั้ง','Could not load rooms. Retrying…');
+ }finally{
+  delete list.dataset.loading;
+  if(list.isConnected&&!list.hidden&&!N.session)directoryTimer=setTimeout(()=>refreshDirectory(list),4000);
+ }
+}
+window.onlineOpen=()=>{
+ if(N.session){N.stopped=false;poll();return}
+ const code=new URL(location.href).searchParams.get('room')||'',cfg=window.onlinePending?.config;
+ M(`<div class="online-box"><h2>🌐 Sparring Online</h2>
+ <label>${tr('ชื่อผู้เล่น','Player name')}<input id="onlineName" maxlength="24" autocomplete="nickname"></label>
+ <div class="online-actions"><button class="btn2" data-room-tab="list" onclick="onlineEntryTab(true)">${tr('🌐 ห้องที่เปิดอยู่','🌐 Open rooms')}</button><button class="btn2" data-room-tab="invite" onclick="onlineEntryTab(false)">${tr('สร้าง / ใช้รหัส','Create / use code')}</button></div>
+ <div id="onlineDirectory">${tr('กำลังค้นหาห้อง…','Finding rooms…')}</div>
+ <div id="onlineInvite"><div class="online-rules"><b>${esc(MODE_NAME(cfg?.mode))}</b> ${ruleChips(cfg||{level:10,ultLv:3})}</div>
+ <label>${tr('ประเภทห้อง','Room visibility')}<select id="onlineVisibility"><option value="private">${tr('ส่วนตัว · เชิญด้วยรหัส','Private · invite by code')}</option><option value="public">${tr('สาธารณะ · แสดงในรายการ','Public · show in room list')}</option></select></label>
+ <button class="btn" onclick="onlineConnect(false)">${tr('สร้างห้อง','Create room')}</button>
+ <label>${tr('รหัสห้อง','Room code')}<input id="onlineCode" maxlength="6" placeholder="ABC234" value="${esc(code)}" autocapitalize="characters"></label>
+ <button class="btn2" onclick="onlineConnect(true)">${tr('เข้าห้องด้วยรหัส','Join by code')}</button></div><p id="onlineNotice" role="status"></p></div>`);
+ const list=document.getElementById('onlineDirectory');
+ list.onclick=event=>{const button=event.target.closest('[data-room-code]');if(button)onlineConnect(true,button.dataset.roomCode)};
+ onlineEntryTab(!code);
+};
+window.onlineConnect=async (join,listedCode)=>{if(N.pending)return;N.pending=true;try{tryPlay();void v131Init();window.ManaUserSFX140?.preload?.();window.ManaCustomSFX141?.preload?.();const result=await api(join?'join':'create',{name:document.getElementById('onlineName').value,code:listedCode||document.getElementById('onlineCode').value.trim().toUpperCase(),fromList:!!listedCode,visibility:join?undefined:document.getElementById('onlineVisibility').value,config:join?undefined:{...window.onlinePending?.config,costumes:window.manaRoomHostCostumes?.()}});window.onlinePending=null;N.session={code:result.room.code,token:result.token,side:result.side};sessionStorage.setItem('manara-online',JSON.stringify(N.session));N.selected=[];N.stopped=false;cm();await update(result.room);poll()}catch(e){const messages={'ห้องนี้เต็มแล้ว':'This room is full.','ห้องนี้ไม่เปิดรับผู้เล่นแล้ว':'This room is no longer open.','ไม่พบห้อง หรือห้องหมดอายุ':'Room not found or expired.','กรอกชื่อ 1–24 ตัวอักษร':'Enter a name (1–24 characters).'};toast(tr(e.message,messages[e.message]||e.message));if(listedCode)onlineEntryTab(true)}finally{N.pending=false}};
 window.onlineOptions=()=>{document.getElementById('onlineOptions')?.remove();const o=document.createElement('div');o.id='onlineOptions';o.innerHTML=`<div class="online-options-box"><b>⚙ Option</b><button class="btn2" data-fullscreen-button aria-pressed="${fullScreenActive()}" onclick="toggleOptionFullscreen()">${fullScreenLabel()}</button><button class="btn2" onclick="document.getElementById('onlineOptions').remove()">${tr('ปิด','Close')}</button></div>`;document.body.append(o)};
 window.onlineCopy=async()=>{const link=new URL(location.href);link.searchParams.set('room',N.session.code);try{await navigator.clipboard.writeText(link.href);toast('คัดลอกลิงก์แล้ว')}catch{toast('รหัสห้อง: '+N.session.code)}};
 window.onlineRematch=()=>send({type:'rematch'});
@@ -27425,7 +27463,13 @@ PN.unshift({v:"1.87.2",d:'25 Nov 2026',
  en:['Reset Duo selection on rematch','Enforce Grimm targeting on the server','Render both teams’ statuses from the room snapshot','Preload audio assets when joining an invite']});
 const m1872Badge=document.getElementById('mana-version-label');if(m1872Badge)m1872Badge.textContent='v'+GAME_VERSION;
 </script>
-<script id="m1873-notes">PN.unshift({v:GAME_VERSION,d:'25 Nov 2026',th:['Sparring Online ใช้กติกาสกิล คูลดาวน์ และสกิลติดตัวชุดเดียวกับ Sparring ในเครื่อง'],en:['Online Sparring uses the shared Sparring skills, cooldowns and passives.']});</script>
+<script id="m1873-notes">PN.unshift({v:"1.87.3",d:'25 Nov 2026',th:['Sparring Online ใช้กติกาสกิล คูลดาวน์ และสกิลติดตัวชุดเดียวกับ Sparring ในเครื่อง'],en:['Online Sparring uses the shared Sparring skills, cooldowns and passives.']});</script>
+<style>
+.online-room-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.6rem 0;border-bottom:1px solid #ba95524d}
+.online-room-row small{display:block}.online-room-row b{overflow-wrap:anywhere}.online-room-row button{flex:none}
+#onlineDirectory{max-height:38vh;overflow:auto}.online-box [data-room-tab][aria-pressed="true"]{border-color:#e2b75e;color:#ffdc82}
+</style>
+<script>PN.unshift({v:GAME_VERSION,d:'25 Nov 2026',th:['ดูห้อง Sparring สาธารณะและกดเข้าร่วม หรือสร้างห้องส่วนตัวเพื่อเชิญเพื่อน'],en:['Browse and join public Sparring rooms, or create a private room to invite friends.']});</script>
 </body>
 
 
