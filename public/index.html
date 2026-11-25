@@ -1148,7 +1148,7 @@ function m176Rank(id){let l=Number(lv(id))||0;return l>=30?3:l>=20?2:l>=10?1:0;}
 function m176Live(id){return typeof st!=="undefined"&&st&&!st.arena&&!window.ManaArena?.active&&SV.team.includes(id)&&st.hh[SV.team.indexOf(id)]>0;}
 function m176R(id){return m176Live(id)?m176Rank(id):0;}
 function m176P(id,key){return typeof SV!=="undefined"&&SV.heroV151?.mastery?.[id]===key?m176R(id):0;}
-const GAME_VERSION = "1.87.5";
+const GAME_VERSION = "1.87.6";
 const M179_MASTERY_ART = {"afterlife": "Assets/Images/Mastery/afterlife.webp", "bulwark": "Assets/Images/Mastery/bulwark.webp", "channeler": "Assets/Images/Mastery/channeler.webp", "destroyer": "Assets/Images/Mastery/destroyer.webp", "disruptor": "Assets/Images/Mastery/disruptor.webp", "enchanter": "Assets/Images/Mastery/enchanter.webp", "executioner": "Assets/Images/Mastery/executioner.webp", "fortitude": "Assets/Images/Mastery/fortitude.webp", "recovery": "Assets/Images/Mastery/recovery.webp", "restoration": "Assets/Images/Mastery/restoration.webp", "salvation": "Assets/Images/Mastery/salvation.webp", "secondchance": "Assets/Images/Mastery/secondchance.webp", "slayer": "Assets/Images/Mastery/slayer.webp", "undying": "Assets/Images/Mastery/undying.webp", "vitality": "Assets/Images/Mastery/vitality.webp"};
 function m179MasterySelection(id){
  try {if(!SV.un.includes(id)||m176Rank(id)<1)return null;
@@ -2586,6 +2586,16 @@ function bottomNav(active){
 
 
 
+function sparringRole(id){
+ return {DAMAGER:'Attacker',SUPPORTER:'Supporter',TANKER:'Tanker',HEALER:'Healer',SPECIAL:'–'}[m176Role(id)];
+}
+function sparringFilterButtons(selected,handler){
+ const en=SV.lang==='en',labels=en?['All','Red','Blue','Green','Yellow','Purple']:['ทั้งหมด','แดง','ฟ้า','เขียว','เหลือง','ม่วง'];
+ return '<div class="arena-filters">'+labels.map((label,i)=>{
+  const color=i-1,on=selected===color;
+  return `<button type="button" class="${on?'on':''}" aria-label="${label}" aria-pressed="${on}" onclick="${handler}(${color})">${i?'<span style="color:'+HX[color]+'">●</span>':label}</button>`;
+ }).join('')+'</div>';
+}
 function profileColor(id){if(typeof id==='string'&&/^(cos|swim):/.test(id))id=id.split(':')[1];const c=H[id]?H[id][2]:null;return c===null?'#ffd34d':c<0?'#cfd8dc':HX[c]||'#ffd34d';}
 function profileImage(id){if(typeof id==='string'&&id.startsWith('swim:')){const k=id.slice(5);return window.mana187SwimArt?.[k]?.hero||'';}if(typeof id==='string'&&id.startsWith('mob:')){const k=id.slice(4);return (typeof MONSTER_IM!=='undefined'&&MONSTER_IM[k])||IM[k]||'';}if(typeof id==='string'&&id.startsWith('boss:')){const k=id.slice(5);return (typeof BOSS_IM!=='undefined'&&BOSS_IM[k])||IM[k]||'';}if(typeof id==='string'&&id.startsWith('cos:')){const k=id.slice(4);return (window.mana154ChibiArt&&window.mana154ChibiArt[k]&&window.mana154ChibiArt[k].hero)||'';}if(window.mana154BaseArt&&window.mana154BaseArt[id])return window.mana154BaseArt[id].hero;return id==='arwin'?(typeof ARWIN_IMG!=='undefined'?ARWIN_IMG:''):(typeof BOSS_IM!=='undefined'&&BOSS_IM[id])?BOSS_IM[id]:(typeof MONSTER_IM!=='undefined'&&MONSTER_IM[id])?MONSTER_IM[id]:IM[id]||'';}
 
@@ -2593,10 +2603,14 @@ function topbarNew(){
   const avId = SV.avatar || SV.team[0] || 'ravena';
   const avImg = profileImage(avId);
   const avColor = profileColor(avId);
+  const hero=String(avId).replace(/^(cos|swim):/,'');
+  const name=H[hero]?.[0]||String(avId).replace(/^(mob|boss):/,'');
+  const safeName=name.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   const avGlow = avColor + '88';
   return `<div class="new-header">
     <div class="left">
       <button class="avatar-btn" onclick="openAvatarPicker()" style="border-color:${avColor};box-shadow:0 0 18px ${avGlow}, inset 0 1px 0 rgba(255,255,255,0.35)"><img src="${avImg}" alt="avatar"></button>
+      <div class="m167-playerinfo"><b>${safeName}</b><small>${H[hero]?'Lv.'+(SV.lv?.[hero]||1)+' · ':''}${SV.lang==='en'?'Party':'ปาร์ตี้'} ${SV.team.filter(Boolean).length}/4</small></div>
 
     </div>
     <div class="currencies">
@@ -3068,7 +3082,7 @@ function tv(t){ try{ if(typeof closeRelMenu==='function') closeRelMenu(); }catch
   try {
     if(TAB==='field'||TAB==='dungeon')inner=`<button class="back-btn" onclick="tv('adventure')">‹ ${SV.lang==='en'?'Adventure':'ผจญภัย'}</button>`+inner;
     /* The Kitchen uses the shared gold/black title header; no second back button. */
-    const tb = TAB==='shop' && typeof shopTopbar159==='function' ? shopTopbar159() : (TAB==='cafe' && typeof kitchenTopbar163==='function' ? kitchenTopbar163() : ((typeof topbarNew==='function') ? topbarNew() : (typeof topbar==='function' ? topbar() : '')));
+    const tb = topbarNew()+(['shop','cafe'].includes(TAB)?`<button class="btn2" onclick="toggleTab('town')">‹ ${SV.lang==='en'?'Back to Town':'กลับเมือง'}</button>`:'');
     const bn = (typeof bottomNav==='function') ? bottomNav(TAB) : '';
     $('#tavern').innerHTML = tb + (typeof buffBar==='function' ? buffBar() : '') + `<div class="tavern-content" style="overflow-y:auto;max-height:calc(100vh - 140px)">${inner}</div>` + bn;
     if(typeof trA==='function') trA('#tavern');
@@ -10307,7 +10321,7 @@ function duoGrid134(keys,selectable=false,picked=false){const dl=A.duos[A.duoTea
 function render(){if(!lobby())return;if(A.phase==='confirmRoom'||A.phase==='mode'||A.phase==='dice'||A.phase==='custom'||A.phase==='playmode'){renderModePhase();return;}const step=A.phase==='draft'?0:A.phase==='duo'?1:2;let h=`<div class="arena-wrap"><header class="arena-heading"><div><div class="sm" style="letter-spacing:3px;color:#c1af81">MANARA · SPARRING</div><h2>⚔ SPARRING</h2><div class="sm">จัดทีมของคุณ แล้วท้าดวล Sparring Pals</div></div><button class="btn2" onclick="arenaClose()">✕ กลับ</button></header><div class="arena-steps">${['02 เลือกฮีโร่','03 เลือก Duo','04 พร้อมต่อสู้'].map((s,i)=>`<span class="${i===step?'on':''}">${s}</span>`).join('')}</div>`;
 A.teams.forEach((ids,i)=>{h+=`<section class="arena-team ${A.phase==='draft'&&A.turn===i?'active':''}"><div class="arena-team-head"><b style="color:${i?'#ff8e9e':'#80d5ff'}">${i?(A.playMode==='friend'?'ทีม B · เพื่อน':'Sparring Pals'):(A.playMode==='friend'?'ทีม A':'ทีม A · คุณ')}</b><span class="sm">${A.phase==='draft'&&A.turn===i?'กำลังเลือก':''}</span><button class="btn2" onclick="sparPreview(${i})">💞 Sparring</button></div><div class="arena-slots">${slots(ids)}</div></section>`;});
 h+=`<div class="arena-status" role="status" aria-live="polite">${A.message}</div>`; if(A.mode){ h+=`<div style="margin:8px 0 4px;padding:8px;border:1px solid #d4af3766;border-radius:10px;background:#00000040"><b style="font-size:12px;color:#ffd34d">${modeName()}</b> <span style="font-size:11px">${A.diceRolls?('🎲 '+(A.diceWinner===0?(arenaEn()?'You won dice':'คุณชนะเต๋า'):(arenaEn()?'Pals won dice':'Pals ชนะเต๋า'))+' '+A.diceRolls[0]+' vs '+A.diceRolls[1]):''}</span><div style="margin-top:4px">${modeRulesHTML()}</div></div>`; }
-if(A.phase==='draft'){h+=`<div class="arena-filters"><button class="${A.filter===-1?'on':''}" onclick="arenaFilter(-1)">ทั้งหมด</button>${HX.slice(0,5).map((c,i)=>`<button class="${A.filter===i?'on':''}" onclick="arenaFilter(${i})"><span style="color:${c}">●</span></button>`).join('')}</div><div class="arena-heroes">`;Object.keys(H).filter(id=>A.filter<0||H[id][2]===A.filter).forEach(id=>{const owner=A.modeConfig&&A.modeConfig.allowMirrors?(A.teams[A.turn].includes(id)?A.turn:-1):A.teams.findIndex(t=>t.includes(id));const isLocked=banned44(id);h+=`<button type="button" class="arena-hero hc ${A.selected===id?'selected':''} ${owner>=0?'taken':''}" style="--hero-color:${col(id)};${isLocked?'opacity:.45;filter:grayscale(1)':''}" ${owner>=0||(A.playMode!=='friend'&&A.turn===1)||isLocked?'disabled':''} onclick="arenaSelect('${id}')"><img src="${IM[id]}" alt="${title(id)}">${isLocked?`<span class="arena-owner" style="background:#ff2d55">🔒 ${arenaEn()?'Banned':'แบน'}</span>`:owner>=0?`<span class="arena-owner">${owner?(A.playMode==='friend'?(owner?'ทีม B เลือกแล้ว':'ทีม A เลือกแล้ว'):'Sparring Pals เลือกแล้ว'):'ทีมของคุณ'}</span>`:''}<b>${title(id)}</b><small>${H[id][1]} · Lv ${(A.modeConfig&&A.modeConfig.level)||10}</small></button>`});h+='</div>';if(A.selected){const id=A.selected;h+=`<div class="arena-detail"><img src="${IM[id]}"><div><b>${title(id)} · ${H[id][1]}</b><p>✨ ${H[id][3]}: ${H[id][4]}</p><p class="sm">ติดตัว: ${H[id][5]}</p></div></div>`;}}
+if(A.phase==='draft'){h+=`${sparringFilterButtons(A.filter,'arenaFilter')}<div class="arena-heroes">`;Object.keys(H).filter(id=>A.filter<0||H[id][2]===A.filter).forEach(id=>{const owner=A.modeConfig&&A.modeConfig.allowMirrors?(A.teams[A.turn].includes(id)?A.turn:-1):A.teams.findIndex(t=>t.includes(id));const isLocked=banned44(id);h+=`<button type="button" class="arena-hero hc ${A.selected===id?'selected':''} ${owner>=0?'taken':''}" style="--hero-color:${col(id)};${isLocked?'opacity:.45;filter:grayscale(1)':''}" ${owner>=0||(A.playMode!=='friend'&&A.turn===1)||isLocked?'disabled':''} onclick="arenaSelect('${id}')"><img src="${IM[id]}" alt="${title(id)}">${isLocked?`<span class="arena-owner" style="background:#ff2d55">🔒 ${arenaEn()?'Banned':'แบน'}</span>`:owner>=0?`<span class="arena-owner">${owner?(A.playMode==='friend'?(owner?'ทีม B เลือกแล้ว':'ทีม A เลือกแล้ว'):'Sparring Pals เลือกแล้ว'):'ทีมของคุณ'}</span>`:''}<b>${title(id)}</b><small>${sparringRole(id)} · Lv ${(A.modeConfig&&A.modeConfig.level)||10}</small></button>`});h+='</div>';if(A.selected){const id=A.selected;h+=`<div class="arena-detail"><img src="${IM[id]}"><div><b>${title(id)} · ${sparringRole(id)}</b><p>✨ ${H[id][3]}: ${H[id][4]}</p><p class="sm">ติดตัว: ${H[id][5]}</p></div></div>`;}}
 if(A.phase==='duo'){h+='<h3 style="font-size:15px">'+(A.playMode==='friend'?(A.duoTeam?'เลือกท่าประสานของทีม B':'เลือกท่าประสานของทีม A'):'เลือกท่าประสานของทีมคุณ')+'</h3><div class="sm" style="margin-bottom:12px">ทุกคู่ปลดล็อกใน SPARRING • เลือก 2 ท่าโดยไม่ใช้ฮีโร่ซ้ำกัน<br>แตะท่าที่เลือกเพื่อยกเลิกได้</div>';h+=duoGrid134(pairs(A.teams[A.duoTeam||0]),true);}
 if(A.phase==='ready'){h+='<h3 style="font-size:15px;color:#80d5ff">ท่า Duo ของคุณ</h3>'+duoGrid134(A.duos[0],false,true)+'<h3 style="font-size:15px;color:#ff8e9e">ท่า Duo ของ Sparring Pals</h3>'+duoGrid134(A.duos[1])+'<div class="card-new sm">ใช้กระดาน เพชรพิเศษ พาสซีฟ อัลติ และ Duo ตามระบบเกมเดิม<br>ฝ่ายเริ่มตามผลเต๋าหรือกฎที่เลือก · Sparring Pals เลือกเดินและใช้สกิลเอง · แตะฮีโร่ฝั่งบนเพื่อล็อกเป้า<br>ไม่มีการใช้บัฟอาหารหรือเปลี่ยนค่าความสัมพันธ์และทรัพยากรในเซฟ</div>';}
 h+='</div><footer class="arena-footer"><div>';
@@ -16902,10 +16916,23 @@ window.onlineConnect=async (join,listedCode,host)=>{if(N.pending||(!join&&!host)
 window.onlineOptions=()=>{document.getElementById('onlineOptions')?.remove();const o=document.createElement('div');o.id='onlineOptions';o.innerHTML=`<div class="online-options-box"><b>⚙ Option</b><button class="btn2" data-fullscreen-button aria-pressed="${fullScreenActive()}" onclick="toggleOptionFullscreen()">${fullScreenLabel()}</button><button class="btn2" onclick="document.getElementById('onlineOptions').remove()">${tr('ปิด','Close')}</button></div>`;document.body.append(o)};
 window.onlineCopy=async()=>{const link=new URL(location.href);link.searchParams.set('room',N.session.code);try{await navigator.clipboard.writeText(link.href);toast('คัดลอกลิงก์แล้ว')}catch{toast('รหัสห้อง: '+N.session.code)}};
 window.onlineRematch=()=>send({type:'rematch'});
-window.onlineLeave=async()=>{if(!N.session)return;if(N.room?.phase!=='ended'&&!confirm('ออกจากห้อง? หากเริ่มแข่งแล้วจะนับว่าแพ้'))return;try{await send({type:'leave'})}catch{}clearRoomSession();cm();install()};
-function clearRoomSession(){N.stopped=true;clearTimeout(pollTimer);try{N.streamCtl?.abort()}catch(e){}sessionStorage.removeItem('manara-online');N.session=null;N.room=null;window.manaSyncCostumeArt?.();window.m164CheckSparringService?.();N.rendered=-1;document.getElementById('onlineLobby')?.remove();document.getElementById('onlineOptions')?.remove();if(N.battle){ManaArena.ending=true;busy=false;ManaArena.turn=0;N.battle=false;lockUi(false);originalLeave(false)}N.selected=[];N.queued=null;N.fxSeen=null;N.turnShown=null;}
-async function send(action){if(!N.session||N.pending)return;N.pending=true;try{const body={...N.session,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),revision:N.room.revision,action};const room=await api('action',body);await update(room)}catch(e){toast(e.message);await poll()}finally{N.pending=false}}
+function departureNotice(name){
+ document.getElementById('departureNotice')?.remove();
+ const el=document.createElement('div');el.id='departureNotice';el.setAttribute('role','status');
+ el.textContent=tr('ผู้เล่น '+name+' ออกจากห้อง',name+' left the room');document.body.append(el);
+ setTimeout(()=>el.remove(),3000);
+}
+window.onlineLeave=async()=>{
+ if(!N.session||N.pending)return;
+ const beforeBattle=!['battle','ended'].includes(N.room?.phase),name=N.room.players[N.session.side]?.name;
+ if(N.room?.phase!=='ended'&&!confirm(beforeBattle?tr('ออกจากห้อง?','Leave the room?'):tr('ออกจากห้องและยอมแพ้?','Leave and forfeit?')))return;
+ if(!await send({type:'leave'},false))return;
+ clearRoomSession();cm();window.onlineOpen();if(beforeBattle)departureNotice(name);
+};
+function clearRoomSession(){N.stopped=true;N.departureSeen=null;clearTimeout(pollTimer);try{N.streamCtl?.abort()}catch(e){}sessionStorage.removeItem('manara-online');N.session=null;N.room=null;window.manaSyncCostumeArt?.();window.m164CheckSparringService?.();N.rendered=-1;document.getElementById('onlineLobby')?.remove();document.getElementById('onlineOptions')?.remove();if(N.battle){ManaArena.ending=true;busy=false;ManaArena.turn=0;N.battle=false;lockUi(false);originalLeave(false)}N.selected=[];N.queued=null;N.fxSeen=null;N.turnShown=null;}
+async function send(action,apply=true){if(!N.session||N.pending)return;N.pending=true;try{const body={...N.session,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),revision:N.room.revision,action};const room=await api('action',body);if(apply)await update(room);return true}catch(e){toast(e.message);await poll()}finally{N.pending=false}}
 window.onlineRoll=()=>send({type:'roll'});
+window.onlineFilter=color=>{N.filter=color;renderLobby()};
 window.onlinePick=id=>send({type:'pick',hero:id});
 window.onlineDuo=k=>{const i=N.selected.indexOf(k);if(i>=0)N.selected.splice(i,1);else if(N.selected.length<2&&!N.selected.some(x=>x.split('|').some(h=>k.split('|').includes(h))))N.selected.push(k);renderLobby()};
 window.onlineConfirmDuo=()=>send({type:'duos',keys:N.selected});
@@ -16925,14 +16952,19 @@ if(r.phase==='dice'){
  h+='</section>';
 }
 if(r.phase==='draft'&&r.first!=null)h+=`<p class="online-dice-winner online-winner-banner" role="status">${cfg.firstPick==='dice'?'🎲 '+esc(r.players[r.first].name)+' '+tr('ชนะเต๋า ได้เลือกก่อน','wins the roll and picks first')+(r.dice[0]!=null&&r.dice[1]!=null?` (${r.dice[0]} : ${r.dice[1]})`:''):'☝ '+esc(r.players[r.first].name)+' '+tr('ได้เลือกก่อน ตามกติกาห้อง','picks first by room rules')}</p>`;
-if(r.phase==='draft'){h+=`<p class="online-status">${r.turn===me?'ถึงตาคุณเลือกฮีโร่':'รอ '+esc(r.players[r.turn].name)+' เลือกฮีโร่'} · ฝ่ายที่สุ่มได้เริ่มจะเดินก่อนด้วย</p><div class="online-heroes">${Object.keys(H).map(id=>`<button onclick="onlinePick('${id}')" ${r.turn!==me||r.teams[me].includes(id)||(!cfg.allowMirrors&&r.teams[1-me].includes(id))||H[id][2]===cfg.bannedColor||cfg.lockedHero===id?'disabled':''} style="border-color:${color(id)}"><img src="${IM[id]}"><b>${cfg.lockedHero===id?'🚫 ':''}${esc(name(id))}</b><small>${esc(H[id][3])}</small></button>`).join('')}</div>`}
+if(r.phase==='draft'){h+=`<p class="online-status">${r.turn===me?'ถึงตาคุณเลือกฮีโร่':'รอ '+esc(r.players[r.turn].name)+' เลือกฮีโร่'} · ฝ่ายที่สุ่มได้เริ่มจะเดินก่อนด้วย</p>${sparringFilterButtons(N.filter??-1,'onlineFilter')}<div class="online-heroes">${Object.keys(H).filter(id=>N.filter==null||N.filter<0||H[id][2]===N.filter).map(id=>`<button onclick="onlinePick('${id}')" ${r.turn!==me||r.teams[me].includes(id)||(!cfg.allowMirrors&&r.teams[1-me].includes(id))||H[id][2]===cfg.bannedColor||cfg.lockedHero===id?'disabled':''} style="border-color:${color(id)}"><img src="${IM[id]}"><b>${cfg.lockedHero===id?'🚫 ':''}${esc(name(id))}</b><small>${sparringRole(id)} · Lv ${cfg.level||10}</small></button>`).join('')}</div>`}
 if(r.phase==='duo'){h+='<h3>เลือก Duo 2 ท่า ไม่ใช้ฮีโร่ซ้ำ</h3>';if(r.duos[me].length)h+='<p class="online-status">ยืนยันแล้ว รอเพื่อนเลือก Duo…</p>';else{const pairs=own.flatMap((a,i)=>own.slice(i+1).map(b=>[a,b].sort().join('|')));h+='<div class="online-duos">'+pairs.map(k=>duo(k,true)).join('')+'</div><button class="btn" onclick="onlineConfirmDuo()" '+(N.selected.length!==2?'disabled':'')+'>ยืนยัน '+N.selected.length+'/2 ท่า</button>'}}
 if(r.phase==='ended'){const mine=r.rematch&&r.rematch[me],theirs=r.rematch&&r.rematch[1-me],opp=esc(r.players[1-me]?.name||tr('เพื่อน','Friend')),can=r.left==null&&r.players.length===2&&r.players.every(p=>p),b=r.battle,alive=i=>b?b.states[i].hh.filter(x=>x>0).length:0,sum=b?`<p class="online-summary">${tr('รอบที่','Round')} ${b.round||1} · ${tr('คุณ','You')} ${alive(me)}/4 · ${opp} ${alive(1-me)}/4 · ${tr('เกมที่','Game')} ${r.game||1}</p>`:'';h+=`<div class="online-result">${r.winner==null?'<h2>'+tr('จบการแข่งขัน','Match ended')+'</h2>':'<div class="v78-result-img"><img src="'+window.sparringResultArt[r.winner===me?'win':'lose']+'" alt="'+(r.winner===me?'Victory':'Lose')+'"></div>'}<p>${esc(r.reason)}</p>${sum}${can&&theirs&&!mine?`<p class="online-summary">🔁 ${opp} ${tr('ขอเล่นอีกครั้ง','wants a rematch')}</p>`:''}<div class="online-actions">${can?(mine?`<button class="btn" disabled>⏳ ${tr('รอ','Waiting for')} ${opp}</button>`:`<button class="btn" onclick="onlineRematch()">🔁 ${theirs?tr('ตอบรับเล่นอีกครั้ง','Accept rematch'):tr('เล่นอีกครั้ง (ห้องและกติกาเดิม)','Play again (same room and rules)')}</button>`):''}<button class="btn2" onclick="onlineLeave()">${tr('กลับหน้าท้าทาย','Back to Challenge')}</button></div></div>`}
 h+='</div>';root.innerHTML=h;}
 // Live updates: the server pushes the room view over a streaming response; polling only stays as a slow fallback.
 async function stream(){if(N.streaming||N.stopped||!N.session)return;N.streaming=true;const ctl=N.streamCtl=new AbortController();try{const res=await fetch('/api/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(N.session),signal:ctl.signal});if(!res.ok||!res.body)throw 0;N.streamOn=true;const rd=res.body.getReader(),dec=new TextDecoder();let buf='';for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const ev=buf.slice(0,i),line=ev.split('\n').find(l=>l.startsWith('data: '));buf=buf.slice(i+2);if(line){try{await update(JSON.parse(line.slice(6)))}catch(e){}}}}}catch(e){}finally{N.streamOn=false;N.streaming=false;if(!N.stopped&&N.session)setTimeout(stream,1500)}}
 async function poll(){if(N.polling||N.stopped||!N.session)return;clearTimeout(pollTimer);stream();N.polling=true;try{await update(await api('state',N.session))}catch(e){if(['ไม่พบห้อง หรือห้องหมดอายุ','สิทธิ์เข้าห้องไม่ถูกต้อง','รหัสห้องไม่ถูกต้อง'].includes(e.message)){clearRoomSession();window.onlineOpen();toast(tr('ห้องเดิมหมดอายุแล้ว สร้างหรือเข้าห้องใหม่ได้เลย','Previous session expired. Create or join a room.'));return}toast('การเชื่อมต่อขัดข้อง กำลังลองใหม่… '+e.message)}finally{N.polling=false;if(!N.stopped&&N.session)pollTimer=setTimeout(poll,N.streamOn?8000:1200)}}
-async function update(r){if(N.room&&N.room.code===r.code&&r.revision<N.room.revision)return;try{if(r.phase==='ended'&&r.winner!=null&&N.session){const key=r.code+'/'+String(r.game||1);if(N.v131EndKey!==key){N.v131EndKey=key;v131Play(r.winner===N.session.side?'victory':'defeat',.63);}}}catch(e){}if(!N.room||N.room.code!==r.code||N.room.game!==r.game){N.selected=[];N.target=0;}
+async function update(r){if(!N.session||(N.session.code&&r.code!==N.session.code))return;if(N.room&&N.room.code===r.code&&r.revision<N.room.revision)return;if(r.departure&&N.departureSeen!==r.departure.revision){
+ N.departureSeen=r.departure.revision;
+ if(r.departure.side===0){clearRoomSession();cm();window.onlineOpen();departureNotice(r.departure.name);return}
+ departureNotice(r.departure.name);
+}
+try{if(r.phase==='ended'&&r.winner!=null&&N.session){const key=r.code+'/'+String(r.game||1);if(N.v131EndKey!==key){N.v131EndKey=key;v131Play(r.winner===N.session.side?'victory':'defeat',.63);}}}catch(e){}if(!N.room||N.room.code!==r.code||N.room.game!==r.game){N.selected=[];N.target=0;N.filter=-1;}
 N.room=r;window.manaSparringRoomContact?.();window.manaSyncCostumeArt?.();N.clockOffset=r.serverNow-Date.now();if(N.fxPlaying){N.queued=r;return}if(r.phase==='battle'||(r.phase==='ended'&&N.battle)){if(!N.battle){window.ManaUserSFX140?.preload?.();window.ManaCustomSFX141?.preload?.();await startView(r);N.fxSeen=r.battle?.fx?.seq||0}if(N.rendered!==r.revision){await playFx(r);applyBattle(r);N.rendered=r.revision}const first=N.turnShown==null;await turnBanner(r);if(first&&r.phase==='battle')sharedChat('start',0);status();if(r.phase==='ended')renderLobby()}else{if(N.battle){ManaArena.ending=true;busy=false;ManaArena.turn=0;N.battle=false;N.turnShown=null;N.fxSeen=null;lockUi(false);originalLeave(false)}if(N.rendered!==r.revision||!document.getElementById('onlineLobby')){renderLobby();N.rendered=r.revision}}if(!N.fxPlaying&&N.queued){const q=N.queued;N.queued=null;if(q.revision!==N.rendered||q.phase!==N.room.phase)await update(q)}}
 // Shared Ultimate/Duo cut-ins: both players replay the same server-recorded events (with Skip) before the new board state is drawn.
 N.fxSeen=null;N.fxPlaying=false;N.queued=null;N.fxTail=Promise.resolve();
@@ -25154,7 +25186,6 @@ body #tavernChatLayer.m160-docked .gc-name{max-width:120px!important;font-size:9
    +'<div class="m160-section-head"><b>'+label('เลือกเส้นทาง','Choose Your Path')+'</b><span>'+label('เมนูจากเกมจริง','In-game routes')+'</span></div>'
    +'<div class="m160-path-grid">'+route('adventure','ผจญภัย','Adventure','Monster Field · Dungeon','Monster Field · Dungeon','ADVENTURE')+route('challenge','ท้าทาย','Challenge','Endless Tower · Sparring','Endless Tower · Sparring','CHALLENGE')+route('town','เมือง','Town',"Crocker’s Kitchen · Arwin’s Shop","Crocker’s Kitchen · Arwin’s Shop",'TOWN')+'</div></main>';
    const scene=document.getElementById('m160-stage-bg');if(scene&&typeof IM!=='undefined'&&IM.bgV)scene.style.backgroundImage='url("'+IM.bgV+'")';
-   const top=tav.querySelector('.new-header .left');if(top){const redundant=top.querySelector('div:not(.avatar-btn)');if(redundant)redundant.remove();}
    dockChat();
    const scroller=tav.querySelector('.m160-lobby');if(scroller)scroller.addEventListener('scroll',dockChat,{passive:true});
    const list=getList();
@@ -25805,7 +25836,7 @@ try{if(typeof PN!=='undefined'&&Array.isArray(PN)&&!PN.some(p=>p.v==='1.63'))PN.
   background:linear-gradient(155deg,rgba(30,22,24,.94),rgba(22,15,17,.93))!important;
 }
 /* Status follows Sparring service reachability from the Tavern onward. */
-#tavern:has(.m160-lobby) .new-header::after{
+#tavern .new-header::after{
   content:var(--spar-net,"💫Offline");
   flex:none;align-self:center;padding:3px 6px;border-radius:999px;
   border:1px solid var(--spar-net-c,#dcb66e);
@@ -26101,17 +26132,17 @@ html body > #duoCutin{
 
 
 <style id="mana-v167-skills-css">/* ManaRa v1.67 — compact Tavern account header and mode selector */
-#tavern:has(.m160-lobby) .new-header{min-height:74px!important;padding:9px 12px!important;gap:10px!important;align-items:center!important;border-radius:20px!important}
-#tavern:has(.m160-lobby) .new-header .left{flex:1 1 auto;min-width:0;display:flex!important;align-items:center!important;gap:9px!important}
-#tavern:has(.m160-lobby) .new-header .avatar-btn{width:52px!important;height:52px!important;flex:0 0 52px!important}
-#tavern:has(.m160-lobby) .new-header .currencies{display:flex!important;align-items:center!important;gap:5px!important;flex:0 1 auto!important}
-#tavern:has(.m160-lobby) .new-header .currencies .curr{font-size:12px!important;padding:4px 7px!important;white-space:nowrap!important}
-#tavern:has(.m160-lobby) .new-header .currencies .curr img{width:17px!important;height:17px!important}
-#tavern:has(.m160-lobby) .new-header .currencies button{flex:0 0 auto!important;width:28px!important;height:28px!important}
+#tavern .new-header{min-height:74px!important;padding:9px 12px!important;gap:10px!important;align-items:center!important;border-radius:20px!important}
+#tavern .new-header .left{flex:1 1 auto;min-width:0;display:flex!important;align-items:center!important;gap:9px!important}
+#tavern .new-header .avatar-btn{width:52px!important;height:52px!important;flex:0 0 52px!important}
+#tavern .new-header .currencies{display:flex!important;align-items:center!important;gap:5px!important;flex:0 1 auto!important}
+#tavern .new-header .currencies .curr{font-size:12px!important;padding:4px 7px!important;white-space:nowrap!important}
+#tavern .new-header .currencies .curr img{width:17px!important;height:17px!important}
+#tavern .new-header .currencies button{flex:0 0 auto!important;width:28px!important;height:28px!important}
 #tavern .m167-playerinfo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;color:#f8dfac;line-height:1.25}
 #tavern .m167-playerinfo b{font-size:13px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:124px}
 #tavern .m167-playerinfo small{font-size:10px;color:#c7b296;white-space:nowrap}
-@media(max-width:370px){#tavern:has(.m160-lobby) .new-header{padding:7px!important}#tavern .m167-playerinfo b{max-width:76px;font-size:11px}#tavern .m167-playerinfo small{font-size:9px}#tavern:has(.m160-lobby) .new-header .avatar-btn{width:44px!important;height:44px!important;flex-basis:44px!important}#tavern:has(.m160-lobby) .new-header .currencies .curr{padding:3px 5px!important}}
+@media(max-width:370px){#tavern .new-header{padding:7px!important}#tavern .m167-playerinfo b{max-width:76px;font-size:11px}#tavern .m167-playerinfo small{font-size:9px}#tavern .new-header .avatar-btn{width:44px!important;height:44px!important;flex-basis:44px!important}#tavern .new-header .currencies .curr{padding:3px 5px!important}}
 #mb .m167-modes{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:6px;margin:0 0 12px;background:#100d0b;border:1px solid #8d7149;border-radius:15px}
 #mb .m167-modes button{background:#23190f;color:#eed7b5;border:1px solid rgba(212,175,55,.38);border-radius:10px;padding:9px 7px;font-weight:850;font-size:12px}
 #mb .m167-modes button.selected{background:linear-gradient(130deg,#f4d38d,#bd8d3e);color:#2a1a07;border-color:#f9de9d;box-shadow:0 0 14px rgba(236,187,97,.2)}
@@ -26407,14 +26438,6 @@ function coreEff167(cnt,cells,ch){const cm=Math.min(3,1+.1*ch);
   }
   if(cr){const p=ce(cells[t].find(x=>st.cz[x]===t));fl(p[0],p[1],'CRIT!','#ffe45e',26);if(st.Es.some(e=>e.hp>0&&e.crit))st.counter=1}}
 }
-function buildHeader(){
- const tav=document.getElementById('tavern');if(!tav||!tav.classList.contains('on')||!tav.querySelector('.m160-lobby'))return;
- const header=tav.querySelector('.new-header'),left=header?.querySelector('.left');if(!left)return;
- let label=left.querySelector('.m167-playerinfo');if(!label){label=document.createElement('div');label.className='m167-playerinfo';left.appendChild(label)}
- const id=SV.avatar||team()[0]||'ravena', h=H[id],lvl=SV.lv?.[id]||1;
- const nm=h?h[0]:(id?.startsWith('mob:')?'Monster':id?.startsWith('boss:')?'Boss':id);
- label.innerHTML='<b>'+E(nm)+'</b><small>'+((h?'Lv.'+lvl+' · ':'')+(isEN()?'Party ':'ปาร์ตี้ ')+team().filter(Boolean).length+'/4')+'</small>';
-}
 function neutralUltButton(){
  if(online()||!st||!Array.isArray(st.ch))return;
  const j=team().indexOf('grimm');if(j<0)return;
@@ -26611,19 +26634,16 @@ function install(){
  };
  const oldDraw=window.draw;
  if(typeof oldDraw==='function')window.draw=function(){const ret=oldDraw.apply(this,arguments);try{if(!online()&&st&&st.hh)immunity172();if(document.querySelector('#battle.on')){trapIcons();neutralUltButton();statusCooldown170();}}catch(e){}return ret;};
- const oldShowEmpty=window.showEmptyTavern;
- if(typeof oldShowEmpty==='function')window.showEmptyTavern=function(){const result=oldShowEmpty.apply(this,arguments);buildHeader();setTimeout(buildHeader,60);return result;};
  const oldHm=window.hm;
  if(typeof oldHm==='function')window.hm=function(id){window.m167HeroMode=pvp()?'pvp':'pve';const result=oldHm.apply(this,arguments);decorateHero();return result;};
  const oldTab=window.mana151Tab;
  if(typeof oldTab==='function')window.mana151Tab=function(){const result=oldTab.apply(this,arguments);decorateHero();return result;};
  const oldTv=window.tv;
- if(typeof oldTv==='function')window.tv=function(){const result=oldTv.apply(this,arguments);if(arguments[0]==null||arguments[0]==='tavern'){buildHeader();setTimeout(buildHeader,40)}try{trapIcons()}catch(e){}return result;};
+ if(typeof oldTv==='function')window.tv=function(){const result=oldTv.apply(this,arguments);try{trapIcons()}catch(e){}return result;};
  try{if(typeof PN!=='undefined'&&Array.isArray(PN)&&!PN.some(x=>x.v==='1.67'))PN.unshift({v:'1.67',d:'24 Nov 2026',th:['สร้างชุดสกิล Ultimate/ติดตัว/ภูมิคุ้มกันแยก PvE กับ Sparring สำหรับฮีโร่ 21 ตัว','เพิ่มตัวเลือก PvE/Sparring ใน Hero Details โดยใช้ระบบเรียงม่วง 5+ และคูลดาวน์สัตว์เทพเดิม ไม่เพิ่มเกจใหม่','ปรับหัวโปรไฟล์ Tavern แบบ Compact แสดงชื่อฮีโร่ เลเวล และขนาดทีม','แสดงไอคอนกับดักไวเปอร์จากไฟล์ IM.trap แทนอีโมจิในหน้าต่างและแถบบัฟ','Sparring Online ใช้เซิร์ฟเวอร์เป็นผู้คำนวณผล ต้องอัปเดต backend ให้ตรงกันก่อนใช้ชุดใหม่ออนไลน์'],en:['Mode-specific hero ultimates, passives and immunities for all 21 heroes','PvE/Sparring toggle in Hero Details; preserved purple 5+ beast summon and individual cooldowns','Compact Tavern profile header with hero name, level and party size','Real Viper trap icon from game art','Online Sparring is server-authoritative and requires a matching backend rules update']});}catch(e){}
 try{if(typeof PN!=='undefined'&&Array.isArray(PN)&&!PN.some(p=>p.v==='1.70'))PN.unshift({v:'1.70',d:'24 Nov 2026',th:['นำชุดบาลานซ์ v1.69 เข้าเกม: Ultimate Lv1–5 แตกต่างจริง 21 ตัว แยก PvE/Sparring ในเครื่อง','คูลดาวน์ Ultimate ต่อฮีโร่ และป้ายสี⌛เทิร์นบนกรอบตัวละครแบบ Overlay','ปรับ HP/ATK ศัตรูทั่วไปให้ความยากคูณครั้งเดียวตามสูตรทดลอง โดยคงกติกา Endless Tower เดิม','อัปเดตสกิลติดตัว คำอธิบายภูมิคุ้มกัน และหน้าข้อมูลตัวละครตามสองโหมด','คง Sparring ออนไลน์ให้เซิร์ฟเวอร์คำนวณ: ยังต้องอัปเดต backend ให้ตรงกติกาใหม่'],en:['Applied proposed v1.69 balance: distinct Lv1–5 ultimates for 21 heroes across offline PvE/Sparring','Per-hero ultimate cooldown badges with colored turn counters and overlay UI','Experimental difficulty scaling normalized once for standard PvE enemies; Endless Tower unchanged','Updated passive/immunity descriptions and Hero Details mode-specific tiers','Online Sparring remains server authoritative pending backend update']});}catch(e){}
  const v=document.getElementById('mana-version-label');if(v)v.textContent='v'+GAME_VERSION;
  window.ManaRules167={rules:RULES,mode,info,tick,cast:cast167};
- if(!window.manaraCombatServer)buildHeader();
 }
 /* ManaRa v1.70 — v1.69 approved balance rules, installed inside v1.67 engine closure.
    Offline PvE and local Sparring only. Online battle remains server authoritative. */
@@ -27501,7 +27521,12 @@ const m1872Badge=document.getElementById('mana-version-label');if(m1872Badge)m18
 #onlineDirectory{max-height:38vh;overflow:auto}.online-box [data-room-tab][aria-pressed="true"]{border-color:#e2b75e;color:#ffdc82}
 </style>
 <script>PN.unshift({v:'1.87.4',d:'25 Nov 2026',th:['ดูห้อง Sparring สาธารณะและกดเข้าร่วม หรือสร้างห้องส่วนตัวเพื่อเชิญเพื่อน'],en:['Browse and join public Sparring rooms, or create a private room to invite friends.']});</script>
-<script>PN.unshift({v:GAME_VERSION,d:'26 Nov 2026',th:['Sparring เลือกรูปแบบการเล่นก่อน เจ้าของห้องออนไลน์เลือกโหมดและยืนยันก่อนเปิดห้อง'],en:['Choose how to play first. Online hosts select and confirm rules before opening their room.']});</script>
+<script>PN.unshift({v:'1.87.5',d:'26 Nov 2026',th:['Sparring เลือกรูปแบบการเล่นก่อน เจ้าของห้องออนไลน์เลือกโหมดและยืนยันก่อนเปิดห้อง'],en:['Choose how to play first. Online hosts select and confirm rules before opening their room.']});</script>
+<style>
+#departureNotice{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;pointer-events:none;background:#20191e;color:#ffdf9d;border:1px solid #c6a467;border-radius:12px;padding:14px 20px;text-align:center}
+#onlineLobby .arena-filters{display:flex;gap:6px;margin:12px 0}#onlineLobby .arena-filters button{min-height:36px;flex:1;border:1px solid #ffffff22;border-radius:8px;background:#21192e;color:#eee}#onlineLobby .arena-filters .on{color:#ffd34d;border-color:#d4af37}
+</style>
+<script>PN.unshift({v:GAME_VERSION,d:'26 Nov 2026',th:['ห้องรอรับเพื่อนใหม่เมื่อผู้เล่นออกก่อนต่อสู้ เพิ่มตัวกรองสีและ Role ในหน้าเลือกฮีโร่ และใช้แถบโปรไฟล์ Tavern ร่วมกัน'],en:['Reopen waiting rooms after guest departures, filter online draft heroes by color, display roles and share the Tavern profile bar.']});</script>
 </body>
 
 

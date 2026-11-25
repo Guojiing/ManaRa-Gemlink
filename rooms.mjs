@@ -34,14 +34,25 @@ export class Rooms{
   }
   return available;
  }
+ leaveBeforeBattle(r,side){
+  const notice={side,name:r.players[side].name,revision:r.revision+1};
+  if(side===1){
+   this.reset(r);
+   r.players[1]=null;r.phase='waiting';r.first=r.turn=null;r.lastIds.clear();
+  }else{
+   r.phase='ended';r.left=0;r.winner=null;
+  }
+  r.departure=notice;
+ }
  join(id,name,fromList=false){const r=this.get(id);if(r.phase!=='waiting'||r.players[1])fail('ห้องนี้เต็มแล้ว');if(fromList&&!this.publicRooms().some(room=>room.code===id))fail('ห้องนี้ไม่เปิดรับผู้เล่นแล้ว');r.players[1]=this.player(name);r.phase='dice';if(r.config.firstPick!=='dice'){r.first=r.config.firstPick==='host'?0:1;r.turn=r.first;r.phase='draft'}r.revision++;r.updated=this.now();return this.result(r,1)}
  auth(r,t){if(typeof t!=='string')fail('สิทธิ์เข้าห้องไม่ถูกต้อง');const i=r.players.findIndex(p=>p&&p.token.length===t.length&&timingSafeEqual(Buffer.from(p.token),Buffer.from(t)));if(i<0)fail('สิทธิ์เข้าห้องไม่ถูกต้อง');return i}
  result(r,side){return {token:r.players[side].token,side,room:this.view(r,side)}}
- view(r,side){return {code:r.code,side,phase:r.phase,players:r.players.map(p=>p?{name:p.name,connected:this.now()-p.seen<10000}:null),teams:r.teams,duos:r.duos,first:r.first,turn:r.turn,dice:r.dice.slice(),diceRound:r.diceRound,lastTie:r.lastTie,revision:r.revision,config:r.config,deadline:r.deadline,serverNow:this.now(),winner:r.winner??null,reason:r.reason||'',rematch:r.rematch||[false,false],game:r.game||1,left:r.left??null,battle:r.battle||null}}
+ view(r,side){return {code:r.code,side,phase:r.phase,players:r.players.map(p=>p?{name:p.name,connected:this.now()-p.seen<10000}:null),teams:r.teams,duos:r.duos,first:r.first,turn:r.turn,dice:r.dice.slice(),diceRound:r.diceRound,lastTie:r.lastTie,revision:r.revision,config:r.config,deadline:r.deadline,serverNow:this.now(),winner:r.winner??null,reason:r.reason||'',rematch:r.rematch||[false,false],game:r.game||1,left:r.left??null,departure:r.departure?.side!==side?r.departure:null,battle:r.battle||null}}
  async poll(id,t){const r=this.get(id),side=this.auth(r,t);r.players[side].seen=this.now();await this.tick(r);return this.view(r,side)}
- async action(id,t,body){const r=this.get(id),side=this.auth(r,t);r.players[side].seen=this.now();await this.tick(r);if(r.busy)fail('กำลังประมวลผล กรุณารอสักครู่');if(typeof body.id!=='string'||body.id.length>80||!body.id)fail('คำสั่งไม่ถูกต้อง');const dedup=side+':'+body.id;if(r.lastIds.has(dedup))return this.view(r,side);if(body.revision!==r.revision)fail('สถานะเปลี่ยนแล้ว กรุณาลองอีกครั้ง');const a=body.action;if(!a||typeof a.type!=='string')fail('คำสั่งไม่ถูกต้อง');r.busy=true;
+ async action(id,t,body){const r=this.get(id),side=this.auth(r,t);r.players[side].seen=this.now();await this.tick(r);this.auth(r,t);if(r.busy)fail('กำลังประมวลผล กรุณารอสักครู่');if(typeof body.id!=='string'||body.id.length>80||!body.id)fail('คำสั่งไม่ถูกต้อง');const dedup=side+':'+body.id;if(r.lastIds.has(dedup))return this.view(r,side);if(body.revision!==r.revision)fail('สถานะเปลี่ยนแล้ว กรุณาลองอีกครั้ง');const a=body.action;if(!a||typeof a.type!=='string')fail('คำสั่งไม่ถูกต้อง');r.busy=true;
  try{
- if(a.type==='leave'){r.left=side;if(r.phase!=='ended'){r.phase='ended';r.winner=r.players[1]?1-side:null;r.reason='ผู้เล่นออกจากห้อง';}}
+ if(a.type==='leave'&&!['battle','ended'].includes(r.phase)){this.leaveBeforeBattle(r,side)}
+ else if(a.type==='leave'){r.left=side;if(r.phase!=='ended'){r.phase='ended';r.winner=r.players[1]?1-side:null;r.reason='ผู้เล่นออกจากห้อง';}}
  else if(r.phase==='dice'){
  if(a.type!=='roll'||r.dice[side]!==null)fail('ทอยเต๋าแล้ว กรุณารอเพื่อน');
  r.dice[side]=this.rollDie();
@@ -61,7 +72,7 @@ export class Rooms{
  r.revision++;r.updated=this.now();r.lastIds.set(dedup,true);if(r.lastIds.size>200)r.lastIds.delete(r.lastIds.keys().next().value);return this.view(r,side);
  }finally{r.busy=false}}
  async tick(r){if(r.busy||r.phase==='ended')return;const now=this.now();const absent=r.players.map((p,i)=>p&&now-p.seen>=10000?i:-1).filter(i=>i>=0);
- if(absent.length){if(!r.disconnected){r.disconnected=now;r.remaining=Math.max(0,r.deadline-now)}if(absent.some(i=>now-r.players[i].seen>=90000)){r.phase='ended';r.winner=absent.length===1?1-absent[0]:null;r.reason='ขาดการเชื่อมต่อเกิน 90 วินาที';r.revision++;r.updated=now;}return}
+ if(absent.length){if(!r.disconnected){r.disconnected=now;r.remaining=Math.max(0,r.deadline-now)}if(absent.some(i=>now-r.players[i].seen>=90000)){if(r.phase==='battle'){r.phase='ended';r.winner=absent.length===1?1-absent[0]:null;r.reason='ขาดการเชื่อมต่อเกิน 90 วินาที'}else this.leaveBeforeBattle(r,absent.find(i=>now-r.players[i].seen>=90000));r.revision++;r.updated=now;}return}
  if(r.disconnected){r.deadline=now+(r.remaining||30000);delete r.disconnected;r.revision++}
  if(r.phase==='battle'&&now>=r.deadline){r.busy=true;try{r.battle=await r.engine.action({type:'timeout'});r.turn=r.battle.turn;r.deadline=now+this.turnMs(r)+this.stamp(r);r.revision++;r.updated=now;if(r.battle.ending){r.phase='ended';r.winner=r.battle.winner;r.reason='จบการแข่งขัน';}}finally{r.busy=false}}
  }
