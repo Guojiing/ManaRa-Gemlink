@@ -9,7 +9,7 @@ const additions=['sera','niamh','jin','mira','nora','akane','mano','vex','aurum'
 test('each V82 hero can cast their ultimate on the server',async()=>{
   for(const hero of additions){
     const engine=new Engine();
-    const teams=[[hero,'lyra','kai','nyx'],['ignis','bramble','tala','shiro']];
+    const teams=[[hero,'ravena','silas','necrova'],['ignis','bruno','elvia','crocker']];
     await engine.start(teams,[[],[]],0);
     vm.runInContext('ManaArena.states[0].ch[0]=9999;ManaArena.states[0].L.coins=500',engine.ctx);
     const result=await engine.action({type:'ult',hero:0,target:0});

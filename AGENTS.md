@@ -8,18 +8,18 @@
 - Do not merge, deploy, or introduce paid services unless requested. Never commit credentials, room tokens, or player data.
 
 ## Keep context small
-- public/index.html embeds large image/audio data URIs. Do not print or ingest the entire file into model context.
+- public/index.html is large. Do not print or ingest the entire file into model context. v1.87 ships media in public/Assets/.
 - Search for symbols, IDs, and bounded surrounding code. Use rg -l to locate files and rg -n --max-columns 240 --max-columns-preview for bounded output; a matching line can contain a huge Base64 payload.
 - If necessary, create a temporary inspection copy with data URIs redacted. Edit the original source precisely, never replace it with the redacted copy.
 - Do not read images/audio or regenerate assets for code-only tasks. Do not output complete files or package a ZIP unless requested.
 - Do not split embedded assets or reorganize scripts as incidental cleanup: these require coordinated loader/server changes.
 
 ## Engine and online invariants
-- engine.mjs extracts inline scripts from public/index.html using fixed indices [0,3,15,17,18,19] and patches a particular delay expression. Adding, removing, moving, or changing script tags can break server initialization.
+- engine.mjs extracts inline scripts tagged data-manara-engine from public/index.html and patches a particular delay expression. Changing tagged script order or dependencies can break server initialization.
 - Before altering that structure or shared combat functions, inspect engine.mjs and engine-adapter.js and verify engine initialization plus combat tests.
 - Online state is server-authoritative. Keep token authorization, turn checks, revision checks, and duplicate-action handling in rooms.mjs; client UI is not an authority.
 - Room state is in memory in a single Node process. Restarts lose rooms; multiple instances require a separately designed shared-state solution.
-- server.mjs serves an explicit static-file allowlist. Adding asset paths requires updating serving behavior deliberately.
+- server.mjs serves explicit static routes and typed media under public/Assets/. Adding a new media format requires updating its route and MIME type.
 - Online matches must not grant local campaign progression or rewards unless explicitly designed and requested.
 
 ## Validation
