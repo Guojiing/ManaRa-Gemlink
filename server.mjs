@@ -18,7 +18,7 @@ const server=http.createServer(async(req,res)=>{
  const reply=(n,obj)=>{res.writeHead(n,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(obj))};
  try{
  const url=new URL(req.url,'http://localhost');
- if(url.pathname==='/health'){return reply(200,{ok:true})}
+ if(url.pathname==='/health'||(req.method==='GET'&&url.pathname==='/api/status')){return reply(200,{ok:true})}
  if(!url.pathname.startsWith('/api/')){
   if(req.method!=='GET')return reply(404,{error:'Not found'});
   const f=Object.hasOwn(files,url.pathname)?files[url.pathname]:assetFile(url.pathname);
