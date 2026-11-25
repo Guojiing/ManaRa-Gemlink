@@ -30,10 +30,18 @@ test('live stream pushes room changes without polling and rematch restarts the s
   const reconnect=await post(base,'state',{code,token:b.token});
   assert.equal(reconnect.status,200);
   assert.deepEqual(reconnect.j.config.costumes,costumes);
-  // a finished room can be restarted by both players
+  // Pre-battle departures keep the host's room and rules.
   assert.equal((await post(base,'action',{code,token:b.token,id:'l1',revision:v.revision,action:{type:'rematch'}})).status,400,'rematch is only offered after a match');
-  const lv=await post(base,'action',{code,token:b.token,id:'l2',revision:v.revision,action:{type:'leave'}});assert.equal(lv.j.phase,'ended');assert.equal(lv.j.left,1);
-  v=await s.next();assert.equal(v.phase,'ended');assert.equal(v.left,1);
+  const lv=await post(base,'action',{code,token:b.token,id:'l2',revision:v.revision,action:{type:'leave'}});assert.equal(lv.j.phase,'waiting');assert.equal(lv.j.winner,null);
+  v=await s.next();assert.equal(v.phase,'waiting');assert.equal(v.departure.name,'Bob');assert.equal(v.players[1],null);
+  assert.equal((await post(base,'state',{code,token:b.token})).status,400);
+  const replacement=(await post(base,'join',{code,name:'New guest'})).j;
+  assert.equal(replacement.room.phase,'draft');
+  assert.deepEqual(replacement.room.config.costumes,costumes);
+  const closed=await post(base,'action',{code,token:a.token,id:'host-leaves',revision:replacement.room.revision,action:{type:'leave'}});
+  assert.equal(closed.j.winner,null);
+  const last=(await post(base,'state',{code,token:replacement.token})).j;
+  assert.equal(last.departure.name,'Alice');assert.equal(last.left,0);
   const again=await post(base,'action',{code,token:a.token,id:'r1',revision:v.revision,action:{type:'rematch'}});assert.equal(again.status,400,'no rematch once someone left the room');
   s.close();
  }finally{p.kill()}

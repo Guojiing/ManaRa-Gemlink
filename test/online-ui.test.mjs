@@ -141,3 +141,16 @@ test('Sparring chooses opponent first and only a confirmed host opens the room',
   assert.equal(calls.pop()[0].name,'Host');
  }
 });
+
+test('Sparring cards share the role registry and five-color draft controls',()=>{
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const roleMap=html.match(/const M176_ROLES=([^;]+);/)[0];
+ const context=vm.createContext({SV:{lang:'th'},HX:['red','blue','green','yellow','purple']});
+ vm.runInContext(roleMap+'\n'+html.match(/function m176Role\(id\).*$/m)[0]+'\n'+html.slice(html.indexOf('function sparringRole'),html.indexOf('function profileColor')),context);
+ for(const [role,ids] of Object.entries({Attacker:'ravena silas vex goldric necrova',Supporter:'ignis neria niamh viper nora',Tanker:'sera mano bruno aurum ryu',Healer:'akane mira elvia jin crocker','–':'grimm'})){
+  for(const id of ids.split(' '))assert.equal(context.sparringRole(id),role);
+ }
+ const filters=context.sparringFilterButtons(2,'onlineFilter');
+ assert.equal((filters.match(/<button/g)||[]).length,6);
+ assert.match(filters,/aria-label="เขียว" aria-pressed="true"/);
+});
