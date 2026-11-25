@@ -7,11 +7,20 @@ function reader(res){const dec=new TextDecoder(),rd=res.body.getReader();let buf
 test('live stream pushes room changes without polling and rematch restarts the same room',async()=>{
  const {p,base}=await server();
  try{
-  const a=(await post(base,'create',{name:'Alice',config:{firstPick:'host'}})).j,code=a.room.code;
+  const health=await fetch(base+'/api/status');
+  assert.equal(health.status,200);
+  assert.deepEqual(await health.json(),{ok:true});
+  const costumes={ravena:'swimwear',bruno:'chibi'};
+  const a=(await post(base,'create',{name:'Alice',config:{firstPick:'host',costumes:{...costumes,ignis:'swimwear',silas:'https://example.com/image',unknown:'chibi'}}})).j,code=a.room.code;
+  assert.deepEqual(a.room.config.costumes,costumes);
   const res=await fetch(base+'/api/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,token:a.token,side:0})});assert.equal(res.status,200);assert.match(res.headers.get('content-type'),/text\/event-stream/);
   const s=reader(res);let v=await s.next();assert.equal(v.phase,'waiting');
   const t0=Date.now();const b=(await post(base,'join',{name:'Bob',code})).j;v=await s.next();assert.equal(v.phase,'draft','join is pushed to the host');assert.ok(Date.now()-t0<800,'pushed immediately, not on a poll cycle');
-  assert.equal((await post(base,'state',{code,token:b.token})).status,200);
+  assert.deepEqual(b.room.config.costumes,costumes);
+  assert.deepEqual(v.config.costumes,costumes);
+  const reconnect=await post(base,'state',{code,token:b.token});
+  assert.equal(reconnect.status,200);
+  assert.deepEqual(reconnect.j.config.costumes,costumes);
   // a finished room can be restarted by both players
   assert.equal((await post(base,'action',{code,token:b.token,id:'l1',revision:v.revision,action:{type:'rematch'}})).status,400,'rematch is only offered after a match');
   const lv=await post(base,'action',{code,token:b.token,id:'l2',revision:v.revision,action:{type:'leave'}});assert.equal(lv.j.phase,'ended');assert.equal(lv.j.left,1);
