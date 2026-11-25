@@ -44,7 +44,7 @@ async function serverActionInner(a){
  if(LK[v[0]][v[1]]||LK[v[2]][v[3]]||G[v[0]][v[1]]<0||G[v[2]][v[3]]<0)throw Error('Blocked cell');
  sw(...v);const valid=matches().cells.size>0;sw(...v);if(!valid)throw Error('No match');A.aiMoving=true;try{await A.move(...v)}finally{A.aiMoving=false}
  }else if(a.type==='ult'){
- if(A.modeConfig.noUlt)throw Error('Ult is disabled');if(!Number.isInteger(a.hero)||a.hero<0||a.hero>3||st.hh[a.hero]<=0||H[SV.team[a.hero]][2]<0||st.ch[a.hero]<getUltCharge(SV.team[a.hero]))throw Error('Ultimate not ready');A.aiCasting=true;try{await ult(a.hero);await A.check()}finally{A.aiCasting=false}
+ if(A.modeConfig.noUlt)throw Error('Ult is disabled');if(!Number.isInteger(a.hero)||a.hero<0||a.hero>3||m185UltEligibility(a.hero))throw Error('Ultimate not ready');A.aiCasting=true;try{A.chat('ult',SV.team[a.hero]);await ult(a.hero);await A.check()}finally{A.aiCasting=false}
  }else if(a.type==='duo'){
  if(A.modeConfig.noDuo)throw Error('Duo is disabled');if(typeof a.key!=='string'||!A.duos[A.turn].includes(a.key))throw Error('Invalid duo');const pair=a.key.split('|');if(!duoUseStatus(...pair).ok)throw Error('Duo not ready');fxRec({k:'duo',a:pair[0],b:pair[1]});A.aiCasting=true;try{await duoFire(...pair)}finally{A.aiCasting=false}
  }else throw Error('Unknown action');busy=false;

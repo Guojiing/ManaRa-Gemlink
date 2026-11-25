@@ -1148,7 +1148,7 @@ function m176Rank(id){let l=Number(lv(id))||0;return l>=30?3:l>=20?2:l>=10?1:0;}
 function m176Live(id){return typeof st!=="undefined"&&st&&!st.arena&&!window.ManaArena?.active&&SV.team.includes(id)&&st.hh[SV.team.indexOf(id)]>0;}
 function m176R(id){return m176Live(id)?m176Rank(id):0;}
 function m176P(id,key){return typeof SV!=="undefined"&&SV.heroV151?.mastery?.[id]===key?m176R(id):0;}
-const GAME_VERSION = "1.87.2";
+const GAME_VERSION = "1.87.3";
 const M179_MASTERY_ART = {"afterlife": "Assets/Images/Mastery/afterlife.webp", "bulwark": "Assets/Images/Mastery/bulwark.webp", "channeler": "Assets/Images/Mastery/channeler.webp", "destroyer": "Assets/Images/Mastery/destroyer.webp", "disruptor": "Assets/Images/Mastery/disruptor.webp", "enchanter": "Assets/Images/Mastery/enchanter.webp", "executioner": "Assets/Images/Mastery/executioner.webp", "fortitude": "Assets/Images/Mastery/fortitude.webp", "recovery": "Assets/Images/Mastery/recovery.webp", "restoration": "Assets/Images/Mastery/restoration.webp", "salvation": "Assets/Images/Mastery/salvation.webp", "secondchance": "Assets/Images/Mastery/secondchance.webp", "slayer": "Assets/Images/Mastery/slayer.webp", "undying": "Assets/Images/Mastery/undying.webp", "vitality": "Assets/Images/Mastery/vitality.webp"};
 function m179MasterySelection(id){
  try {if(!SV.un.includes(id)||m176Rank(id)<1)return null;
@@ -3244,6 +3244,7 @@ function spawn(){const m=st.m,t=st.W[st.wi],rk=()=>{const pool=['slime','bat','g
  st.Es=L;st.E=L[0];try{ window.GChat&&GChat.enemySpawn(L) }catch(e){} }
 function fixHoles(){for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(G[r][c]===-1)G[r][c]=-2;settle()}
 const log=m=>{
+ if(window.manaraCombatServer && window.log)return window.log(m);
  const txt=tr(m);
  const el=document.getElementById('log'); if(el) el.textContent=txt;
  if(!txt) return;
@@ -26050,9 +26051,7 @@ html body > #duoCutin{
 
 #battle .pu .m167-neutral-ult{position:absolute;bottom:27px;left:4px;z-index:11;min-height:22px;font-size:10px;font-weight:900;padding:2px 5px;border:1px solid #fff0b0;border-radius:8px;background:linear-gradient(115deg,#ffe09d,#b77b24);color:#382107;box-shadow:0 0 9px #d4af37}
 </style>
-<script id="mana-v167-skills-engine">/* ManaRa v1.67 — PvE / Sparring local battle rules; built on v1.66 mechanics.
-   Authoritative online Sparring is NOT modified here: server code must adopt
-   equivalent rules before these effects can be enabled for network matches. */
+<script id="mana-v167-skills-engine" data-manara-engine="sparring-skills">/* Shared combat rules run locally in PvE/local Sparring and on the server in online rooms. */
 (function(){
 'use strict';
 if(window.ManaRules167) return;
@@ -26063,7 +26062,7 @@ for(const [id,rec] of Object.entries(RAW)){
 }
 const E=x=>String(x==null?'':x).replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));
 const isEN=()=>typeof SV!=='undefined'&&SV.lang==='en';
-const online=()=>!!document.body.classList.contains('online-battle');
+const online=()=>!window.manaraCombatServer && document.body.classList.contains('online-battle');
 const pvp=()=>!!(typeof st!=='undefined'&&st&&st.arena);
 const mode=()=>pvp()?'pvp':'pve';
 const state=()=>{if(!st)return {};return st.m167||(st.m167={uses:{},last:{},buffs:{},frost:0});};
@@ -26555,7 +26554,7 @@ function install(){
 try{if(typeof PN!=='undefined'&&Array.isArray(PN)&&!PN.some(p=>p.v==='1.70'))PN.unshift({v:'1.70',d:'24 Nov 2026',th:['นำชุดบาลานซ์ v1.69 เข้าเกม: Ultimate Lv1–5 แตกต่างจริง 21 ตัว แยก PvE/Sparring ในเครื่อง','คูลดาวน์ Ultimate ต่อฮีโร่ และป้ายสี⌛เทิร์นบนกรอบตัวละครแบบ Overlay','ปรับ HP/ATK ศัตรูทั่วไปให้ความยากคูณครั้งเดียวตามสูตรทดลอง โดยคงกติกา Endless Tower เดิม','อัปเดตสกิลติดตัว คำอธิบายภูมิคุ้มกัน และหน้าข้อมูลตัวละครตามสองโหมด','คง Sparring ออนไลน์ให้เซิร์ฟเวอร์คำนวณ: ยังต้องอัปเดต backend ให้ตรงกติกาใหม่'],en:['Applied proposed v1.69 balance: distinct Lv1–5 ultimates for 21 heroes across offline PvE/Sparring','Per-hero ultimate cooldown badges with colored turn counters and overlay UI','Experimental difficulty scaling normalized once for standard PvE enemies; Endless Tower unchanged','Updated passive/immunity descriptions and Hero Details mode-specific tiers','Online Sparring remains server authoritative pending backend update']});}catch(e){}
  const v=document.getElementById('mana-version-label');if(v)v.textContent='v'+GAME_VERSION;
  window.ManaRules167={rules:RULES,mode,info,tick,cast:cast167};
- buildHeader();
+ if(!window.manaraCombatServer)buildHeader();
 }
 /* ManaRa v1.70 — v1.69 approved balance rules, installed inside v1.67 engine closure.
    Offline PvE and local Sparring only. Online battle remains server authoritative. */
@@ -26883,7 +26882,10 @@ function m172HeroBuff(j,key,turns,pct){if(pct>0&&st?.m176Caster&&["regen","cheer
 function m172EnemyBuff(e,key,turns,pct,lv,acc=0){if(!e||e.hp<=0)return false;const isBoss=!!e.boss,isElite=!!e.elite||!!e.isElite;const attackerLv=typeof heroLevel170==='function'?heroLevel170((st.m172&&st.m172.currentId)||'ravena'):1;
  const targetLv=Math.max(1,Math.min(30,Number(e.level||e.lv||attackerLv)||attackerLv));
  const base=isBoss?45:isElite?65:pvp()?75:85;
- const chance=Math.max(10,Math.min(95,base+(lv-1)*5+Math.max(-15,Math.min(15,(attackerLv-targetLv)*2))+acc-(e.m172Resist||0)));
+ const hero=e.arenaHero?e.k:null;
+ if(hero&&MODE_IMMUNE.pvp[hero]?.includes(key))return false;
+ const resistance=hero?(MODE_RESIST.pvp[hero]?.[key]||0):0;
+ const chance=(1-resistance)*Math.max(10,Math.min(95,base+(lv-1)*5+Math.max(-15,Math.min(15,(attackerLv-targetLv)*2))+acc-(e.m172Resist||0)));
  if(Math.random()*100>=chance){window.Mana173?.float(window.ManaArena?.active&&st===window.ManaArena.states?.[1]?0:1,st.Es.indexOf(e),SV.lang==='en'?'💪 Resisted':'💪 ต้านทาน','resist');log170('💠 '+(e.n||e.k||'ศัตรู')+' ต้านทาน '+M172_STATUS[key]?.name+' ('+chance.toFixed(0)+'%)');return false;}
  const map=e.m172Status||(e.m172Status={});const prev=map[key]||{};
  map[key]={turns:Math.max(prev.turns||0,turns||1),pct:pct||0};
@@ -26917,7 +26919,7 @@ function m172Shield(targets,pct,label){return shield170(targets.filter(j=>j>=0&&
 function m172Hit(id,base,opts={}){return targeted170(id,base,{label:H[id]?.[3]||'Ultimate',...opts})}
 function m172A(id,raw){return Math.round(raw*(.75+heroLevel170(id)*.065));}
 function m172Damage(id,raw,opts={}){return m172Hit(id,raw,opts)}
-function m172ApplyDebuff(id,key,turns,pct=0,targets=1,accuracy=0){let count=0;const list=[st.E,...st.Es.filter(e=>e!==st.E&&e.hp>0)].filter(e=>e&&e.hp>0);m172s().currentId=id;
+function m172ApplyDebuff(id,key,turns,pct=0,targets=1,accuracy=0){let count=0;const list=[st.E,...st.Es.filter(e=>e!==st.E&&e.hp>0)].filter(e=>e&&e.hp>0&&targetAllowed42(e));m172s().currentId=id;
  for(const e of list.slice(0,targets)){if(m172EnemyBuff(e,key,turns,pct,ulv(id),accuracy)){
    count++;
    if(pvp()){const other=pvpEnemy();const idx=Math.max(0,st.Es.indexOf(e));if(other&&other.hh?.[idx]>0){const h=other.m172||(other.m172={hero:{},enemy:{},passive:{},revives:{},swords:[],trap:{}});const a=h.hero[idx]||(h.hero[idx]={});a[key]={turns:Math.max(a[key]?.turns||0,turns),pct:pct||0};if(key==='stun'||key==='freeze'){other.stun=other.stun||[0,0,0,0];other.stun[idx]=Math.max(other.stun[idx]||0,turns);}}}
@@ -27074,7 +27076,7 @@ function cast172(j){
 }
 function passive172(n,cells,ch){if(!st||!n)return;const s=m172s(),z=!pvp();
  const use=(id,color,threshold,cd=1)=>{const j=ok(id);if(j<0||n[color]<threshold)return false;const key=id+':'+mode();if(s.passive[key]!=null&&now170()-s.passive[key]<cd)return false;s.passive[key]=now170();return true;};
- if(use('ravena',0,4))s.nextRedMult=(z?1.15:1.08)*(1+(n[0]>=5?.05*m176R("ravena"):0));
+ if(use('ravena',0,4))state().nextRedMult=(z?1.15:1.08)*(1+(n[0]>=5?.05*m176R("ravena"):0));
  if(use('ignis',0,z?4:5,z?2:3))m172Make(0,1,true);
  if(use('sera',0,4)){if(z)m172ApplyDebuff('sera','burn',2,.025);else m172HeroBuff(ok('sera'),'mountain',1,.05);}
  if(use('akane',0,4))m172Heal(m172Lowest(),.06);
@@ -27091,7 +27093,7 @@ function passive172(n,cells,ch){if(!st||!n)return;const s=m172s(),z=!pvp();
  if(use('jin',3,5,2)){const roll=window.Mana183Dice.face();const sh=roll<=3;if(sh)m172Shield([ok('jin')],.05);else st.L.coins+=8;log170('🎲 '+(isEN()?'Jin rolled ':'จินทอยเต๋าได้ ')+roll);window.Mana183Dice.passive(st,roll,sh);}
  if(use('aurum',3,4,2))m172Shield([ok('aurum')],.05);
  if(use('crocker',4,4,2)){if(z){if(!boardClean170(1))m172UseBeast(.06);}else if(st.tp?.size)st.tp.delete(st.tp.values().next().value);}
- if(use('necrova',4,4,2))s.nextPurpleMult=z?1.06:1.05;
+ if(use('necrova',4,4,2))state().nextPurpleMult=z?1.06:1.05;
  if(use('nora',4,5,3)&&Array.isArray(st.beastCd)){const k=st.beastCd.findIndex((cd,j)=>cd>1&&m172element(team()[j])===4);if(k>=0)st.beastCd[k]--;}
  if(use('ryu',4,4,2))m172UseBeast(z?.08:.06);
  // Grimm has no elemental passive, no gauge and never participates in gem matching.
@@ -27377,7 +27379,7 @@ try{
 #mana183-dice .m183-dice-face{font:64px/1.12 system-ui,sans-serif;color:#ffe8b2;text-shadow:0 0 14px #efb13b80;font-variant-emoji:text}
 #mana183-dice .m183-dice-result{min-height:21px;font-size:12px;font-weight:700}
 </style>
-<script id="m183-dice-engine">
+<script id="m183-dice-engine" data-manara-engine="jin-dice">
 (function(){
  const faces=['','⚀','⚁','⚂','⚃','⚄','⚅']; // same face sequence as Sparring draft
  const face=()=>1+Math.floor(Math.random()*6);
@@ -27418,11 +27420,12 @@ const badge=document.getElementById('mana-version-label');if(badge)badge.textCon
 }catch(e){}
 </script>
 <script id="m1872-notes">
-PN.unshift({v:GAME_VERSION,d:'25 Nov 2026',
+PN.unshift({v:"1.87.2",d:'25 Nov 2026',
  th:['รีเซ็ตการเลือก DUO เมื่อเล่นอีกครั้ง','ตรวจเป้าหมายกริมม์บนเซิร์ฟเวอร์','ใช้บัฟและดีบัฟจากสถานะจริงทั้งสองฝั่ง','เริ่มโหลดเสียง Assets เมื่อเข้าห้องจากลิงก์'],
  en:['Reset Duo selection on rematch','Enforce Grimm targeting on the server','Render both teams’ statuses from the room snapshot','Preload audio assets when joining an invite']});
 const m1872Badge=document.getElementById('mana-version-label');if(m1872Badge)m1872Badge.textContent='v'+GAME_VERSION;
 </script>
+<script id="m1873-notes">PN.unshift({v:GAME_VERSION,d:'25 Nov 2026',th:['Sparring Online ใช้กติกาสกิล คูลดาวน์ และสกิลติดตัวชุดเดียวกับ Sparring ในเครื่อง'],en:['Online Sparring uses the shared Sparring skills, cooldowns and passives.']});</script>
 </body>
 
 
