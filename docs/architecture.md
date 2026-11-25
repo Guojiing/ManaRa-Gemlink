@@ -46,7 +46,7 @@ This is a compact source map, not a substitute for reading the affected implemen
 - Combat turn timer is 30 seconds. Connection status becomes absent after approximately 10 seconds without contact; disconnect expiry is 90 seconds since last contact.
 - HTTP polling, not WebSocket. Snapshot presentation does not replay every intermediate animation.
 - Campaign saves remain browser/domain-local. v1.87 migrates legacy hero IDs and retains the first pre-migration save under manara2_pre187. Online play does not award campaign rewards.
-- The v1.87 source applies its newer skill and Mastery rules to PvE and local Sparring. Sparring Online keeps its authoritative combat path, and the browser and server use the same v1.87 hero IDs.
+- Online rooms load the shared Sparring skill rules and Jin dice implementation in the server VM. Clients replay snapshots and effects. Hero and Ultimate levels come from room configuration. Campaign Mastery bonuses are disabled in Sparring.
 
 ## Where to start
 
