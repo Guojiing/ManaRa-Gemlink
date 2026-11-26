@@ -1152,7 +1152,7 @@ function m176Rank(id){let l=Number(lv(id))||0;return l>=30?3:l>=20?2:l>=10?1:0;}
 function m176Live(id){return typeof st!=="undefined"&&st&&!st.arena&&!window.ManaArena?.active&&SV.team.includes(id)&&st.hh[SV.team.indexOf(id)]>0;}
 function m176R(id){return m176Live(id)?m176Rank(id):0;}
 function m176P(id,key){return typeof SV!=="undefined"&&SV.heroV151?.mastery?.[id]===key?m176R(id):0;}
-const GAME_VERSION = "1.87.7";
+const GAME_VERSION = "1.87.8";
 const M179_MASTERY_ART = {"afterlife": "Assets/Images/Mastery/afterlife.webp", "bulwark": "Assets/Images/Mastery/bulwark.webp", "channeler": "Assets/Images/Mastery/channeler.webp", "destroyer": "Assets/Images/Mastery/destroyer.webp", "disruptor": "Assets/Images/Mastery/disruptor.webp", "enchanter": "Assets/Images/Mastery/enchanter.webp", "executioner": "Assets/Images/Mastery/executioner.webp", "fortitude": "Assets/Images/Mastery/fortitude.webp", "recovery": "Assets/Images/Mastery/recovery.webp", "restoration": "Assets/Images/Mastery/restoration.webp", "salvation": "Assets/Images/Mastery/salvation.webp", "secondchance": "Assets/Images/Mastery/secondchance.webp", "slayer": "Assets/Images/Mastery/slayer.webp", "undying": "Assets/Images/Mastery/undying.webp", "vitality": "Assets/Images/Mastery/vitality.webp"};
 function m179MasterySelection(id){
  try {if(!SV.un.includes(id)||m176Rank(id)<1)return null;
@@ -1821,7 +1821,7 @@ function fxDraw(){if(!st)return;const im=$('#eh .tg img');
  if(st.nr&&st.nr.length){st.nr.forEach(j=>{const e=$('#party').children[j];if(e){const p=e.getBoundingClientRect();burst(p.left+p.width/2,p.top+p.height/2,'#ffd34d',26,5)}});st.nr=[]}}
 function hurtFx(d,ab,j){if(ab>0){if(st&&st.sh<=0)v131Play('shield_break',.43);else rpgShieldS();}if(d>0)hurtS();const a=$('#app');a.classList.remove('shk');void a.offsetWidth;a.classList.add('shk');const f=$('#flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');const e=$('#party').children[j]||$('#party'),p=e.getBoundingClientRect();{const txt=d>0?'-'+Math.round(d):'🛡️ BLOCK'; fl(p.left+p.width/2,p.top+10,txt,d>0?'#ff6b6b':'#6bc7ff',26); try{const hid=getHeroIdByIndex(j); const pdata=HERO_PERSONALITY[hid]||{}; showCharBubble(j,txt,{type:d>0?'dmg':'buff', duration:6200, keepOriginal:true, emoji:d>0?pickRandom(['😤','🤬','😵','🥴','💢']):pickRandom(['😎','🛡️','💪'])});}catch(e){}}burst(p.left+p.width/2,p.top+p.height/2,'#ff4d4d',16,4)}
 function deadFx(){try{ window.GChat&&GChat.enemyDie() }catch(e){}const im=$('#eh .tg img');rpgDeathS();if(im){const p=im.getBoundingClientRect();burst(p.left+p.width/2,p.top+p.height/2,'#ffd34d',50,7);burst(p.left+p.width/2,p.top+p.height/2,'#fff',30,5);im.style.transition='opacity .4s,transform .4s';im.style.opacity=0;im.style.transform='scale(1.3)'}}
-async function cutin(id){try{window.__mana137UltContext={color:['red','blue','green','yellow','purple'][H[id][2]]||'red',at:Date.now(),hero:id};}catch(e){}try{const cue=['elvia','neria','niamh','akane'].includes(id)?'player_heal':['bruno','aurum','mano'].includes(id)?'player_guard':id==='silas'?'freeze':id==='necrova'?'summon':'player_skill';v131Play(cue,.34)}catch(e){}if(!effectsEnabled())return;hint=null;const h=H[id],c=h[2]<0?'#aaa':HX[h[2]],e=$('#cut');e.style.setProperty('--c',c);e.innerHTML=`<div class="bd"></div><div class="ln"></div><img src="${IM['u_'+id]||IM[id]}"><div class="nm"><small>${tr(HB[id][0])}</small><b>${h[3]}</b></div>`;e.style.display='flex';e.classList.remove('go');void e.offsetWidth;e.classList.add('go');ultS();await sl(900);burst(innerWidth/2,innerHeight/2,c,70,9);await sl(1700);e.style.transition='opacity .35s';e.style.opacity=0;await sl(350);e.style.display='none';e.style.opacity=1;e.style.transition=''}
+async function cutin(id,signal){try{window.__mana137UltContext={color:['red','blue','green','yellow','purple'][H[id][2]]||'red',at:Date.now(),hero:id};}catch(e){}try{const cue=['elvia','neria','niamh','akane'].includes(id)?'player_heal':['bruno','aurum','mano'].includes(id)?'player_guard':id==='silas'?'freeze':id==='necrova'?'summon':'player_skill';v131Play(cue,.34)}catch(e){}if(!effectsEnabled())return;hint=null;const h=H[id],c=h[2]<0?'#aaa':HX[h[2]],e=$('#cut');e.style.setProperty('--c',c);e.innerHTML=`<div class="bd"></div><div class="ln"></div><img src="${IM['u_'+id]||IM[id]}"><div class="nm"><small>${tr(HB[id][0])}</small><b>${h[3]}</b></div>`;e.style.display='flex';e.classList.remove('go');void e.offsetWidth;e.classList.add('go');ultS();await sl(900);if(signal?.aborted)return;burst(innerWidth/2,innerHeight/2,c,70,9);await sl(1700);if(signal?.aborted)return;e.style.transition='opacity .35s';e.style.opacity=0;await sl(350);if(signal?.aborted)return;e.style.display='none';e.style.opacity=1;e.style.transition=''}
 function findMoves(){const o=[];for(let r=0;r<R;r++)for(let c=0;c<C;c++)for(const[a,b]of[[0,1],[1,0]]){const r2=r+a,c2=c+b;if(r2>=R||c2>=C||G[r][c]<0||G[r2][c2]<0||LK[r][c]>0||LK[r2][c2]>0||(typeof MU!=='undefined'&&MU&&(MU[r][c]||MU[r2][c2])))continue;[G[r][c],G[r2][c2]]=[G[r2][c2],G[r][c]];const m=matches().cells.size;[G[r][c],G[r2][c2]]=[G[r2][c2],G[r][c]];if(m)o.push([K(r,c),K(r2,c2)])}return o}
 setInterval(()=>{if(!st||!$('#battle').classList.contains('on'))return;if(busy||st.pause||st.over){last=Date.now();return}if(autoMode!==0){hint=null;return}if(!hint&&Date.now()-last>5000){const m=findMoves();if(m.length){hint=m[rnd(m.length)];draw()}}},500);
 setInterval(()=>{if(st&&!busy&&!st.over&&$('#battle').classList.contains('on')&&st.ch.some(x=>x>=100)&&ok()){const t=tn();[0,7,12].forEach((o,i)=>manaSynthVoice(91+o,t+i*.08,.6,{ty:'sine',vol:.02,at:.02}))}},4000);
@@ -2600,6 +2600,13 @@ function sparringFilterButtons(selected,handler){
   return `<button type="button" class="${on?'on':''}" aria-label="${label}" aria-pressed="${on}" onclick="${handler}(${color})">${i?'<span style="color:'+HX[color]+'">●</span>':label}</button>`;
  }).join('')+'</div>';
 }
+function roleFilterButtons(selected,handler){
+ const roles=['','Attacker','Supporter','Tanker','Healer'];
+ return '<div class="arena-filters pfilt role-filters">'+roles.map(role=>{
+  const active=(selected||'')===role;
+  return `<button type="button" class="${active?'on':''}" aria-pressed="${active}" onclick="${handler}('${role}')">${role||(SV.lang==='en'?'All roles':'ทุก Role')}</button>`;
+ }).join('')+'</div>';
+}
 function profileColor(id){if(typeof id==='string'&&/^(cos|swim):/.test(id))id=id.split(':')[1];const c=H[id]?H[id][2]:null;return c===null?'#ffd34d':c<0?'#cfd8dc':HX[c]||'#ffd34d';}
 function profileImage(id){if(typeof id==='string'&&id.startsWith('swim:')){const k=id.slice(5);return window.mana187SwimArt?.[k]?.hero||'';}if(typeof id==='string'&&id.startsWith('mob:')){const k=id.slice(4);return (typeof MONSTER_IM!=='undefined'&&MONSTER_IM[k])||(typeof S2IMG_MON!=='undefined'&&S2IMG_MON[k])||IM[k]||'';}if(typeof id==='string'&&id.startsWith('boss:')){const k=id.slice(5);return (typeof BOSS_IM!=='undefined'&&BOSS_IM[k])||(typeof S2IMG_MON!=='undefined'&&S2IMG_MON[k])||IM[k]||'';}if(typeof id==='string'&&id.startsWith('cos:')){const k=id.slice(4);return (window.mana154ChibiArt&&window.mana154ChibiArt[k]&&window.mana154ChibiArt[k].hero)||'';}if(window.mana154BaseArt&&window.mana154BaseArt[id])return window.mana154BaseArt[id].hero;return id==='arwin'?(typeof ARWIN_IMG!=='undefined'?ARWIN_IMG:''):(typeof BOSS_IM!=='undefined'&&BOSS_IM[id])?BOSS_IM[id]:(typeof MONSTER_IM!=='undefined'&&MONSTER_IM[id])?MONSTER_IM[id]:IM[id]||'';}
 
@@ -3048,10 +3055,11 @@ function tv(t){ try{ if(typeof closeRelMenu==='function') closeRelMenu(); }catch
   music('tavern');
   let inner='';
   if(TAB==='party'){
-    const sorted = (typeof getSortedHeroes==='function') ? getSortedHeroes() : Object.keys(H);
+    const sorted = (typeof getSortedHeroes==='function' ? getSortedHeroes() : Object.keys(H)).filter(id=>!window._partyRoleFilter||sparringRole(id)===window._partyRoleFilter);
     inner=`${window.__prepReturnTo?window.__prepBackBtnHTML():''}<div style="position:sticky;top:0;z-index:20;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;padding-bottom:0;border-bottom:0">
       <div class="card-new" id="myHeroesCard" style="margin-bottom:0;position:relative"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>${SV.lang=='en'?'Your Team':'ฮีโร่ของฉัน'} (${SV.team.length}/4)</b><button id="pcToggle" type="button" class="pc-btn${(window.GChat&&GChat.partyOn())?' on':''}" onclick="GChat.togglePartyChat()">💬</button><div class="sm">${SV.lang=='en'?'Drag heroes to slots':'ลากฮีโร่มาวางที่ช่อง'}</div></div><button class="btn2" onclick="autoTeam()">✨ Auto</button></div><div class="hg" style="margin-top:8px">${[0,1,2,3].map(k=>`<div class="slot" data-slot="${k}">${SV.team[k]?hc(SV.team[k]):'<span class="sm">Empty</span>'}</div>`).join('')}</div>${(typeof tpw==='function'?tpw():'')}${partyDuoSummary()}</div>
       <div class="sort-bar" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;background:transparent;border:0;padding:0"><button class="${heroSort==='color'?'active':''}" onclick="setHeroSort('color')">🎨 ${SV.lang=='en'?'Color':'สี'}</button><button class="${heroSort==='level'?'active':''}" onclick="setHeroSort('level')">⭐ Lv</button><button class="${heroSort==='name'?'active':''}" onclick="setHeroSort('name')">🔤 Name</button><button class="${heroSort==='unlocked'?'active':''}" onclick="setHeroSort('unlocked')">🔓 Unlock</button></div>
+      ${roleFilterButtons(window._partyRoleFilter,'setPartyRoleFilter')}
     </div>
     <div class="scroll-box" style="max-height:52vh;overflow-y:auto;padding:6px 2px 90px 2px"><div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 6px"><b>${SV.lang=='en'?'All Heroes':'ฮีโร่ทั้งหมด'} (${sorted.length})</b></div><div class="hg">${sorted.map(hc).join('')}</div></div>`;
 
@@ -8093,7 +8101,7 @@ function duoDmgExact(x,tag){
 /* ---- คัตอิน Duo: รูปทั้งสองคนพร้อมกัน + ชื่อท่า แบบอัลติเมท ---- */
 function dsleep(ms){ return new Promise(function(r){ setTimeout(r,effectsEnabled()?ms:0); }); }
 /* ขั้นที่ 1: รูปอัลติเมทของแต่ละตัว (เหมือนตอนใช้อัลติเมท แต่ไม่มีตัวหนังสือ) */
-async function duoArt(id){if(!effectsEnabled())return;
+async function duoArt(id,signal){if(!effectsEnabled())return;
   try{
     const e=document.getElementById('cut'); if(!e) return;
     const col=hexOf(id);
@@ -8101,18 +8109,18 @@ async function duoArt(id){if(!effectsEnabled())return;
     e.innerHTML='<div class="bd"></div><div class="ln"></div><img src="'+((typeof IM!=='undefined')?(IM['u_'+id]||IM[id]||''):'')+'">';
     e.style.display='flex'; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go');
     if(typeof ultS==='function') ultS();
-    await dsleep(1100);
+    await dsleep(1100);if(signal?.aborted)return;
     if(typeof burst==='function') burst(innerWidth/2,innerHeight/2,col,70,9);
-    await dsleep(650);
+    await dsleep(650);if(signal?.aborted)return;
     e.style.transition='opacity .3s'; e.style.opacity=0;
-    await dsleep(300);
+    await dsleep(300);if(signal?.aborted)return;
     e.style.display='none'; e.style.opacity=1; e.style.transition='';
   }catch(err){}
 }
-async function duoCutin(a,b,d){try{v131Play('duo',.53)}catch(e){}if(!effectsEnabled())return;
+async function duoCutin(a,b,d,signal){try{v131Play('duo',.53)}catch(e){}if(!effectsEnabled())return;
   try{
     const battle=document.getElementById('battle'); if(!battle) return;
-    await duoArt(a); await duoArt(b);
+    await duoArt(a,signal); if(signal?.aborted)return; await duoArt(b,signal); if(signal?.aborted)return;
     let e=document.getElementById('duoCutin'); if(!e){ e=document.createElement('div'); e.id='duoCutin'; document.body.appendChild(e); } else if(e.parentElement!==document.body){document.body.appendChild(e);}
     const img=function(id){ try{ return (typeof IM!=='undefined')?(IM['u_'+id]||IM[id]||''):''; }catch(err){ return ''; } };
     const cA=hexOf(a), cB=hexOf(b);
@@ -8121,11 +8129,11 @@ async function duoCutin(a,b,d){try{v131Play('duo',.53)}catch(e){}if(!effectsEnab
     e.innerHTML='<div class="duo-pair"><figure class="fa"><img src="'+img(a)+'"></figure><figure class="fb"><img src="'+img(b)+'"></figure></div><div class="duo-title"><div class="duo-ann">'+ann+'</div><div class="duo-names"><span style="color:'+cA+'">'+hname(a)+'</span> 🤝 <span style="color:'+cB+'">'+hname(b)+'</span></div><b>'+(en()?d.en:d.name)+'</b></div>';
     e.style.display='flex'; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go');
     if(typeof ultS==='function') ultS();
-    await dsleep(700);
+    await dsleep(700);if(signal?.aborted)return;
     if(typeof burst==='function'){ const r=battle.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,cA,60,9); burst(r.left+r.width/2,r.top+r.height/2,cB,60,9); }
-    await dsleep(2300);
+    await dsleep(2300);if(signal?.aborted)return;
     e.style.transition='opacity .45s'; e.style.opacity=0;
-    await dsleep(350);
+    await dsleep(350);if(signal?.aborted)return;
     e.style.display='none'; e.style.opacity=1; e.style.transition='';
   }catch(err){ console.error('[duoCutin]',err); }
 }
@@ -10226,7 +10234,7 @@ function clearTurnTimer(){ if(A.turnTimerId){ clearInterval(A.turnTimerId); A.tu
 function startTurnTimer(){ clearTurnTimer(); if(!A.active||!A.modeConfig||!A.modeConfig.turnTimer||(A.playMode!=='friend'&&A.turn!==0)||A.ending) return; const secs=A.modeConfig.turnTime||20; A.turnDeadline=Date.now()+secs*1000; A.turnTimeLeft=secs; A.turnTimerId=setInterval(()=>{ if(!A.active||A.ending||A.turn!==0){ clearTurnTimer(); return; } const left=Math.max(0,Math.ceil((A.turnDeadline-Date.now())/1000)); A.turnTimeLeft=left; const el=document.getElementById('arenaTimer'); if(el){ el.textContent='⏱️ '+left+'s'; el.style.color=left<=5?'#ff5a5a':'#ffd34d'; } if(left<=0){ clearTurnTimer(); if(!A.active||A.ending||(A.playMode!=='friend'&&A.turn!==0)) return; if(A.playMode==='friend'){ const nx=1-A.turn; if(A.turn===1)A.round++; switchTo(nx).then(()=>{busy=false;draw();}); return; } const mv=typeof bestMove==='function'?bestMove():null; if(mv){ busy=false; A.aiMoving=false; try{ A.move(...mv); }catch(e){} } } },250); }
 function finishDraft(){ if(A.modeConfig&&A.modeConfig.noDuo){ A.duos=[[],[]]; A.phase='ready'; A.message=arenaEn()?'Draft complete · Duo disabled — ready to fight':'จัดทีมครบแล้ว · Duo ปิดอยู่ — พร้อมสู้'; } else { A.phase='duo'; A.duoTeam=0; A.message=(A.playMode==='friend'?(arenaEn()?'Team complete. Team A — pick 2 Duo moves':'จัดทีมครบแล้ว ทีม A — เลือก Duo 2 ท่า'):(arenaEn()?'Team complete. Pick 2 Duo moves for Team A':'จัดทีมครบแล้ว เลือก Duo 2 ท่าสำหรับทีม A')); } }
 function doAIDraftPick(){ if(A.phase!=='draft'||!lobby()) return; const locked=(A.modeConfig&&A.modeConfig.lockedHero)||A.lockedHero; const ids=Object.keys(H).filter(id=>!unavailable44(id,1)); if(!ids.length) return; const ranked=ids.map(id=>({id,score:typeof draftScore==='function'?draftScore(id):Math.random()})).sort((a,b)=>b.score-a.score); const id=ranked[0].id; A.teams[1].push(id); A.turn=0; A.message=(arenaEn()?'Sparring Pals picked ':'Sparring Pals เลือก ')+title(id)+(arenaEn()?' · Your turn':' · ถึงตาคุณ'); if(A.teams[0].length===4&&A.teams[1].length===4){ finishDraft(); } render(); }
-function startDraft(first){ A.phase='draft'; A.draftStarted=true; A.teams=[[],[]]; A.duos=[[],[]]; A.duoTeam=0; A.selected=null; A.filter=-1; A.diceFirst=first; A.diceWinner=first; const oppName=(A.playMode==='friend')?(arenaEn()?'Team B':'ทีม B'):'Sparring Pals'; if(first===1){ A.turn=1; A.message=(A.playMode==='friend'?(arenaEn()?'Team B picks first…':'ทีม B เลือกก่อน…'):(arenaEn()?'Sparring Pals picks first…':'Sparring Pals เลือกก่อน…')); render(); if(A.playMode!=='friend'){ A.draftTimer=setTimeout(()=>{ doAIDraftPick(); },750); } } else { A.turn=0; A.message=(A.playMode==='friend'?(arenaEn()?'Team A picks first · Dice winner':'ทีม A ได้เลือกก่อน · ผู้ชนะเต๋า'):(arenaEn()?'You pick first · Dice winner':'คุณได้เลือกก่อน · ผู้ชนะเต๋า')); render(); } }
+function startDraft(first){ A.phase='draft'; A.draftStarted=true; A.teams=[[],[]]; A.duos=[[],[]]; A.duoTeam=0; A.selected=null; A.filter=-1; A.roleFilter=''; A.diceFirst=first; A.diceWinner=first; const oppName=(A.playMode==='friend')?(arenaEn()?'Team B':'ทีม B'):'Sparring Pals'; if(first===1){ A.turn=1; A.message=(A.playMode==='friend'?(arenaEn()?'Team B picks first…':'ทีม B เลือกก่อน…'):(arenaEn()?'Sparring Pals picks first…':'Sparring Pals เลือกก่อน…')); render(); if(A.playMode!=='friend'){ A.draftTimer=setTimeout(()=>{ doAIDraftPick(); },750); } } else { A.turn=0; A.message=(A.playMode==='friend'?(arenaEn()?'Team A picks first · Dice winner':'ทีม A ได้เลือกก่อน · ผู้ชนะเต๋า'):(arenaEn()?'You pick first · Dice winner':'คุณได้เลือกก่อน · ผู้ชนะเต๋า')); render(); } }
 function renderModePhase(){
  const head=`<div class="arena-wrap"><header class="arena-heading"><div><div class="sm" style="letter-spacing:3px;color:#c1af81">MANARA · SPARRING</div><h2>⚔ SPARRING</h2><div class="sm">${arenaEn()?'Choose how to play, then set the rules':'เลือกรูปแบบการเล่น แล้วเลือกกติกา'}</div></div><button class="btn2" onclick="arenaSetupBack()">✕ ${arenaEn()?'Back':'กลับ'}</button></header><div class="arena-steps">${['00 '+(arenaEn()?'How to Play':'เลือกรูปแบบ'),'01 '+(arenaEn()?'Pick Mode':'เลือกโหมด'),'02 '+(arenaEn()?'Pick Heroes':'เลือกฮีโร่'),'03 '+(arenaEn()?'Pick Duo':'เลือก Duo'),'04 '+(arenaEn()?'Ready':'พร้อมต่อสู้')].map((s,i)=>`<span class="${i===(A.phase==='playmode'?0:1)?'on':''}">${s}</span>`).join('')}</div>`;
  if(A.phase==='confirmRoom'){
@@ -10378,7 +10386,7 @@ function duoGrid134(keys,selectable=false,picked=false){const dl=A.duos[A.duoTea
 function render(){if(!lobby())return;if(A.phase==='confirmRoom'||A.phase==='mode'||A.phase==='dice'||A.phase==='custom'||A.phase==='playmode'){renderModePhase();return;}const step=A.phase==='draft'?0:A.phase==='duo'?1:2;let h=`<div class="arena-wrap"><header class="arena-heading"><div><div class="sm" style="letter-spacing:3px;color:#c1af81">MANARA · SPARRING</div><h2>⚔ SPARRING</h2><div class="sm">จัดทีมของคุณ แล้วท้าดวล Sparring Pals</div></div><button class="btn2" onclick="arenaClose()">✕ กลับ</button></header><div class="arena-steps">${['02 เลือกฮีโร่','03 เลือก Duo','04 พร้อมต่อสู้'].map((s,i)=>`<span class="${i===step?'on':''}">${s}</span>`).join('')}</div>`;
 A.teams.forEach((ids,i)=>{h+=`<section class="arena-team ${A.phase==='draft'&&A.turn===i?'active':''}"><div class="arena-team-head"><b style="color:${i?'#ff8e9e':'#80d5ff'}">${i?(A.playMode==='friend'?'ทีม B · เพื่อน':'Sparring Pals'):(A.playMode==='friend'?'ทีม A':'ทีม A · คุณ')}</b><span class="sm">${A.phase==='draft'&&A.turn===i?'กำลังเลือก':''}</span><button class="btn2" onclick="sparPreview(${i})">💞 Sparring</button></div><div class="arena-slots">${slots(ids)}</div></section>`;});
 h+=`<div class="arena-status" role="status" aria-live="polite">${A.message}</div>`; if(A.mode){ h+=`<div style="margin:8px 0 4px;padding:8px;border:1px solid #d4af3766;border-radius:10px;background:#00000040"><b style="font-size:12px;color:#ffd34d">${modeName()}</b> <span style="font-size:11px">${A.diceRolls?('🎲 '+(A.diceWinner===0?(arenaEn()?'You won dice':'คุณชนะเต๋า'):(arenaEn()?'Pals won dice':'Pals ชนะเต๋า'))+' '+A.diceRolls[0]+' vs '+A.diceRolls[1]):''}</span><div style="margin-top:4px">${modeRulesHTML()}</div></div>`; }
-if(A.phase==='draft'){h+=`${sparringFilterButtons(A.filter,'arenaFilter')}<div class="arena-heroes">`;Object.keys(H).filter(id=>A.filter<0||H[id][2]===A.filter).forEach(id=>{const owner=A.modeConfig&&A.modeConfig.allowMirrors?(A.teams[A.turn].includes(id)?A.turn:-1):A.teams.findIndex(t=>t.includes(id));const isLocked=banned44(id);h+=`<button type="button" class="arena-hero hc ${A.selected===id?'selected':''} ${owner>=0?'taken':''}" style="--hero-color:${col(id)};${isLocked?'opacity:.45;filter:grayscale(1)':''}" ${owner>=0||(A.playMode!=='friend'&&A.turn===1)||isLocked?'disabled':''} onclick="arenaSelect('${id}')"><img src="${IM[id]}" alt="${title(id)}">${isLocked?`<span class="arena-owner" style="background:#ff2d55">🔒 ${arenaEn()?'Banned':'แบน'}</span>`:owner>=0?`<span class="arena-owner">${owner?(A.playMode==='friend'?(owner?'ทีม B เลือกแล้ว':'ทีม A เลือกแล้ว'):'Sparring Pals เลือกแล้ว'):'ทีมของคุณ'}</span>`:''}<b>${title(id)}</b><small>${sparringRole(id)} · Lv ${(A.modeConfig&&A.modeConfig.level)||10}</small></button>`});h+='</div>';if(A.selected){const id=A.selected;h+=`<div class="arena-detail"><img src="${IM[id]}"><div><b>${title(id)} · ${sparringRole(id)}</b><p>✨ ${H[id][3]}: ${H[id][4]}</p><p class="sm">ติดตัว: ${H[id][5]}</p></div></div>`;}}
+if(A.phase==='draft'){h+=`${sparringFilterButtons(A.filter,'arenaFilter')}${roleFilterButtons(A.roleFilter,'arenaRoleFilter')}<div class="arena-heroes">`;Object.keys(H).filter(id=>(A.filter<0||H[id][2]===A.filter)&&(!A.roleFilter||sparringRole(id)===A.roleFilter)).forEach(id=>{const owner=A.modeConfig&&A.modeConfig.allowMirrors?(A.teams[A.turn].includes(id)?A.turn:-1):A.teams.findIndex(t=>t.includes(id));const isLocked=banned44(id);h+=`<button type="button" class="arena-hero hc ${A.selected===id?'selected':''} ${owner>=0?'taken':''}" style="--hero-color:${col(id)};${isLocked?'opacity:.45;filter:grayscale(1)':''}" ${owner>=0||(A.playMode!=='friend'&&A.turn===1)||isLocked?'disabled':''} onclick="arenaSelect('${id}')"><img src="${IM[id]}" alt="${title(id)}">${isLocked?`<span class="arena-owner" style="background:#ff2d55">🔒 ${arenaEn()?'Banned':'แบน'}</span>`:owner>=0?`<span class="arena-owner">${owner?(A.playMode==='friend'?(owner?'ทีม B เลือกแล้ว':'ทีม A เลือกแล้ว'):'Sparring Pals เลือกแล้ว'):'ทีมของคุณ'}</span>`:''}<b>${title(id)}</b><small>${sparringRole(id)} · Lv ${(A.modeConfig&&A.modeConfig.level)||10}</small></button>`});h+='</div>';if(A.selected){const id=A.selected;h+=`<div class="arena-detail"><img src="${IM[id]}"><div><b>${title(id)} · ${sparringRole(id)}</b><p>✨ ${H[id][3]}: ${H[id][4]}</p><p class="sm">ติดตัว: ${H[id][5]}</p></div></div>`;}}
 if(A.phase==='duo'){h+='<h3 style="font-size:15px">'+(A.playMode==='friend'?(A.duoTeam?'เลือกท่าประสานของทีม B':'เลือกท่าประสานของทีม A'):'เลือกท่าประสานของทีมคุณ')+'</h3><div class="sm" style="margin-bottom:12px">ทุกคู่ปลดล็อกใน SPARRING • เลือก 2 ท่าโดยไม่ใช้ฮีโร่ซ้ำกัน<br>แตะท่าที่เลือกเพื่อยกเลิกได้</div>';h+=duoGrid134(pairs(A.teams[A.duoTeam||0]),true);}
 if(A.phase==='ready'){h+='<h3 style="font-size:15px;color:#80d5ff">ท่า Duo ของคุณ</h3>'+duoGrid134(A.duos[0],false,true)+'<h3 style="font-size:15px;color:#ff8e9e">ท่า Duo ของ Sparring Pals</h3>'+duoGrid134(A.duos[1])+'<div class="card-new sm">ใช้กระดาน เพชรพิเศษ พาสซีฟ อัลติ และ Duo ตามระบบเกมเดิม<br>ฝ่ายเริ่มตามผลเต๋าหรือกฎที่เลือก · Sparring Pals เลือกเดินและใช้สกิลเอง · แตะฮีโร่ฝั่งบนเพื่อล็อกเป้า<br>ไม่มีการใช้บัฟอาหารหรือเปลี่ยนค่าความสัมพันธ์และทรัพยากรในเซฟ</div>';}
 h+='</div><footer class="arena-footer"><div>';
@@ -10389,6 +10397,7 @@ if(arenaEn()){h=h.split('จัดทีมของคุณ แล้วท้
 lobby().innerHTML=h+'</div></footer>';}
 window.arenaOpen=()=>{if(A.active||lobby())return;Object.assign(A,{phase:'playmode',hostSetup:null,playMode:'ai',turn:0,teams:[[],[]],duos:[[],[]],selected:null,filter:-1,round:1,ending:false,mode:null,modeConfig:null,varietyRules:[],lockedHero:null,diceFirst:0,diceRolls:null,diceWinner:null,draftStarted:false,message:''});const e=document.createElement('section');e.id='arenaLobby';e.style.setProperty('--arena-bg',`url("${IM.bgS||IM.bgV}")`);document.body.appendChild(e);render();};
 window.arenaClose=()=>{if(A.active){if(busy||(A.playMode!=='friend'&&A.turn===1))return;arenaPause();return;}clearTimeout(A.draftTimer);clearTurnTimer();lobby()?.remove();A.phase='closed';};
+window.arenaRoleFilter=role=>{A.roleFilter=role;render()};
 window.arenaFilter=c=>{A.filter=c;render();};
 window.arenaSelect=id=>{if(A.phase!=='draft'||(A.playMode!=='friend'&&A.turn)||!H[id]||unavailable44(id,A.turn))return;const locked=(A.modeConfig&&A.modeConfig.lockedHero)||A.lockedHero;if(id===locked)return;A.selected=id;render();};
 function draftScore(id){const ids=A.teams[1],c=H[id][2];let score=Math.random()*2+lv(id)*.12;if(c>=0&&!ids.some(x=>H[x][2]===c))score+=4;if(c===2&&!ids.some(x=>H[x][2]===2))score+=3;if(c===0||c===1)score+=1;score+=ids.reduce((n,x)=>n+(window.arenaDuoBase(x,id).sig?2:0),0);return score;}
@@ -11141,6 +11150,7 @@ if(typeof window.cutin==='function' && !window._v14cutin){
       if(typeof burst==='function' && el){ var p = ctr(el); burst(p.x, p.y, col, 40, 9); }
     }catch(e){}
     var r = await _ocutin.apply(this, arguments);
+    if(arguments[1]?.aborted)return r;
     try{
       var j2 = (typeof SV!=='undefined'&&SV.team)? SV.team.indexOf(id) : -1;
       var el2 = j2>=0 ? (_s25?enemyEl(j2):heroEl(j2)) : null; var col2 = heroColor(id);
@@ -11160,10 +11170,11 @@ if(typeof window.duoCutin==='function' && !window._v14duoCutin){
       var ea = ja>=0 ? heroEl(ja) : null, eb = jb>=0 ? heroEl(jb) : null;
       var ca = heroColor(a), cb = heroColor(b);
       if(ea) ring(ea, ca); if(eb) ring(eb, cb);
-      flash(ca); setTimeout(function(){ flash(cb); }, 180);
+      flash(ca); const signal=arguments[3];setTimeout(function(){ if(!signal?.aborted)flash(cb); }, 180);
       if(ea && eb) beam(ea, eb, '#ffffff', 2);
     }catch(e){}
     var r = await _oduoCutin.apply(this, arguments);
+    if(arguments[3]?.aborted)return r;
     try{
       var ja2 = (typeof SV!=='undefined'&&SV.team)? SV.team.indexOf(a) : -1;
       var jb2 = (typeof SV!=='undefined'&&SV.team)? SV.team.indexOf(b) : -1;
@@ -11625,6 +11636,7 @@ _s27('aurum','ryu','มังกรคลัง','Vault Dragon',{dmg:220,coins:3
 }catch(e){console.error('[v27 sig]',e)}
 /* ---------- 5) หน้าปาร์ตี้: ฟิลเตอร์สีแบบ Sparring + scroll นุ่ม/ยาวขึ้น + ปุ่มกระโดด ---------- */
 window._partyColorFilter = (typeof window._partyColorFilter==='number') ? window._partyColorFilter : -1;
+window.setPartyRoleFilter=role=>{window._partyRoleFilter=role;tv()};
 window.setPartyColorFilter=function(c){ window._partyColorFilter=c; try{ if(typeof tv==='function') tv(); }catch(e){} };
 function v27party(){
   if(typeof TAB==='undefined'||TAB!=='party') return;
@@ -16887,7 +16899,7 @@ setTimeout(v87TagMb, 500);
 
 .online-duo.unavailable:disabled{opacity:.35;cursor:not-allowed}.online-duo-reason{margin-top:7px!important}.online-dice{text-align:center;padding:16px;margin:12px 0;border:1px solid #d4af3788;border-radius:16px;background:linear-gradient(140deg,#352440dd,#172c3ddd)}.online-dice p{font-size:13px;line-height:1.6}.online-dice-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.online-dice-pair>div{display:flex;flex-direction:column;align-items:center;min-width:0}.online-dice-pair b{overflow-wrap:anywhere}.online-die{font-size:64px;line-height:1.3;color:#ffe3a0}.online-dice-winner{color:#ffdc73;font-weight:bold}.online-dice .btn{min-height:44px;margin-top:12px}.online-dice .btn:disabled{opacity:.5}
 #onlineOptions{position:fixed;inset:0;z-index:13000;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px}.online-options-box{display:flex;flex-direction:column;gap:10px;min-width:240px;max-width:90vw;padding:18px;border:1px solid #d4af3788;border-radius:16px;background:#231a2e;color:#f8ecd4;text-align:center}.online-options-box button{min-height:44px}.online-winner-banner{text-align:center;padding:10px;border:1px solid #d4af3788;border-radius:12px;background:#ffd34d12}
-#onlineSkip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:20000;min-height:44px;min-width:120px;padding:8px 22px;border:1px solid #ffd34d;border-radius:999px;background:#241a33ee;color:#ffd34d;font-weight:700;box-shadow:0 0 14px #000a}
+#onlineSkip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:2147483647;min-height:44px;min-width:120px;padding:8px 22px;border:1px solid #ffd34d;border-radius:999px;background:#241a33ee;color:#ffd34d;font-weight:700;box-shadow:0 0 14px #000a}
 /* Sparring look for the online lobby: same village background, framed cards and step bar as #arenaLobby */
 #onlineLobby{background:linear-gradient(rgba(16,13,32,.55),rgba(16,13,32,.68)),var(--arena-bg) center/cover;color:#f6e6c6;padding:14px 12px 110px;overscroll-behavior:contain}
 #onlineLobby *{box-sizing:border-box}#onlineLobby .online-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}#onlineLobby h2{margin:2px 0;color:#ffd34d;font-size:24px;letter-spacing:2px}
@@ -16989,8 +17001,23 @@ window.onlineLeave=async()=>{
 function clearRoomSession(){N.stopped=true;N.departureSeen=null;clearTimeout(pollTimer);try{N.streamCtl?.abort()}catch(e){}sessionStorage.removeItem('manara-online');N.session=null;N.room=null;window.manaSyncCostumeArt?.();window.m164CheckSparringService?.();N.rendered=-1;document.getElementById('onlineLobby')?.remove();document.getElementById('onlineOptions')?.remove();if(N.battle){ManaArena.ending=true;busy=false;ManaArena.turn=0;N.battle=false;lockUi(false);originalLeave(false)}N.selected=[];N.queued=null;N.fxSeen=null;N.turnShown=null;}
 async function send(action,apply=true){if(!N.session||N.pending)return;N.pending=true;try{const body={...N.session,id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''),revision:N.room.revision,action};const room=await api('action',body);if(apply)await update(room);return true}catch(e){toast(e.message);await poll()}finally{N.pending=false}}
 window.onlineRoll=()=>send({type:'roll'});
+window.onlineRoleFilter=role=>{N.roleFilter=role;renderLobby()};
 window.onlineFilter=color=>{N.filter=color;renderLobby()};
-window.onlinePick=id=>send({type:'pick',hero:id});
+window.onlinePick=id=>{
+ const room=N.room;
+ if(room.phase!=='draft'||room.turn!==N.session.side)return;
+ N.preview={id,revision:room.revision};
+ renderLobby();
+ document.getElementById('onlineHeroPreview')?.scrollIntoView({block:'nearest'});
+};
+window.onlineConfirmHero=()=>{
+ if(N.preview?.revision===N.room.revision&&N.room.phase==='draft'&&N.room.turn===N.session.side)send({type:'pick',hero:N.preview.id});
+};
+function pickClock(){
+ const clock=document.getElementById('onlinePickClock');
+ if(clock&&N.room)clock.textContent='⏳ '+Math.max(0,Math.ceil((N.room.deadline-Date.now()-(N.clockOffset||0))/1000))+' '+tr('วิ','s');
+}
+setInterval(pickClock,250);
 window.onlineDuo=k=>{const i=N.selected.indexOf(k);if(i>=0)N.selected.splice(i,1);else if(N.selected.length<2&&!N.selected.some(x=>x.split('|').some(h=>k.split('|').includes(h))))N.selected.push(k);renderLobby()};
 window.onlineConfirmDuo=()=>send({type:'duos',keys:N.selected});
 function duo(k,choose){const picked=choose&&N.selected.includes(k),blocked=choose&&!picked&&(N.selected.length>=2||N.selected.some(x=>x.split('|').some(h=>k.split('|').includes(h))));const p=k.split('|'),prev={...SV.ultLv};let d;try{p.forEach(id=>SV.ultLv[id]=3);d=duoFor(...p)}finally{SV.ultLv=prev}return `<button class="online-duo ${picked?'picked':''} ${blocked?'unavailable':''}" style="background:linear-gradient(120deg,${color(p[0])}99,${color(p[1])}99)" ${choose&&!blocked?`onclick="onlineDuo('${k}')"`: 'disabled'} aria-pressed="${!!picked}"><b>${picked?'✓ ':''}${esc(d.name)}</b><span>${p.map(name).map(esc).join(' + ')}</span><small>${esc(d.desc)}</small>${blocked?`<span class="online-duo-reason">${tr('มีฮีโร่ซ้ำกับท่าที่เลือก','Shares a hero with a selected Duo')}</span>`:''}</button>`}
@@ -17009,10 +17036,15 @@ if(r.phase==='dice'){
  h+='</section>';
 }
 if(r.phase==='draft'&&r.first!=null)h+=`<p class="online-dice-winner online-winner-banner" role="status">${cfg.firstPick==='dice'?'🎲 '+esc(r.players[r.first].name)+' '+tr('ชนะเต๋า ได้เลือกก่อน','wins the roll and picks first')+(r.dice[0]!=null&&r.dice[1]!=null?` (${r.dice[0]} : ${r.dice[1]})`:''):'☝ '+esc(r.players[r.first].name)+' '+tr('ได้เลือกก่อน ตามกติกาห้อง','picks first by room rules')}</p>`;
-if(r.phase==='draft'){h+=`<p class="online-status">${r.turn===me?tr('ถึงตาคุณเลือกฮีโร่','Your turn to pick a hero'):tr('รอ ','Waiting for ')+esc(r.players[r.turn].name)+tr(' เลือกฮีโร่',' to pick a hero')} · ${tr('ฝ่ายที่สุ่มได้เริ่มจะเดินก่อนด้วย','The first player also takes the first turn')}</p>${sparringFilterButtons(N.filter??-1,'onlineFilter')}<div class="online-heroes">${Object.keys(H).filter(id=>N.filter==null||N.filter<0||H[id][2]===N.filter).map(id=>`<button onclick="onlinePick('${id}')" ${r.turn!==me||r.teams[me].includes(id)||(!cfg.allowMirrors&&r.teams[1-me].includes(id))||H[id][2]===cfg.bannedColor||cfg.lockedHero===id?'disabled':''} style="border-color:${color(id)}"><img src="${IM[id]}"><b>${cfg.lockedHero===id?'🚫 ':''}${esc(name(id))}</b><small>${sparringRole(id)} · Lv ${cfg.level||10}</small></button>`).join('')}</div>`}
+if(r.phase==='draft'){h+=`<p class="online-status">${r.turn===me?tr('ถึงตาคุณเลือกฮีโร่','Your turn to pick a hero'):tr('รอ ','Waiting for ')+esc(r.players[r.turn].name)+tr(' เลือกฮีโร่',' to pick a hero')} · ${tr('ฝ่ายที่สุ่มได้เริ่มจะเดินก่อนด้วย','The first player also takes the first turn')}</p>${sparringFilterButtons(N.filter??-1,'onlineFilter')}${roleFilterButtons(N.roleFilter,'onlineRoleFilter')}<div class="online-heroes">${Object.keys(H).filter(id=>(N.filter==null||N.filter<0||H[id][2]===N.filter)&&(!N.roleFilter||sparringRole(id)===N.roleFilter)).map(id=>`<button onclick="onlinePick('${id}')" ${r.turn!==me||r.teams[me].includes(id)||(!cfg.allowMirrors&&r.teams[1-me].includes(id))||H[id][2]===cfg.bannedColor||cfg.lockedHero===id?'disabled':''} style="border-color:${color(id)}"><img src="${IM[id]}"><b>${cfg.lockedHero===id?'🚫 ':''}${esc(name(id))}</b><small>${sparringRole(id)} · Lv ${cfg.level||10}</small></button>`).join('')}</div>`}
+if(r.phase==='draft'&&r.turn===me&&N.preview?.revision===r.revision){
+ const id=N.preview.id,hdata=H[id],spec=window.Mana172.spec[id],level=cfg.ultLv||3;
+ h+=`<section class="online-team" id="onlineHeroPreview"><img src="${IM[id]}" style="float:left;width:24%;margin-right:10px"><b>${esc(name(id))} · ${sparringRole(id)}</b><p>✨ ${esc(hdata[3])} · Lv ${level}<br>${esc(spec.pvp[level-1])}</p><p>${tr('ติดตัว','Passive')} · ${esc(spec.passive_pvp)}</p><button class="btn" onclick="onlineConfirmHero()">${tr('ยืนยันฮีโร่','Confirm hero')}</button></section>`;
+}
+if(['draft','duo'].includes(r.phase))h+='<div class="online-pick-clock" id="onlinePickClock"></div>';
 if(r.phase==='duo'){h+='<h3>' + tr('เลือก Duo 2 ท่า ไม่ใช้ฮีโร่ซ้ำ','Choose two Duo skills using different heroes') + '</h3>';if(r.duos[me].length)h+='<p class="online-status">' + tr('ยืนยันแล้ว รอเพื่อนเลือก Duo…','Confirmed. Waiting for your friend to choose Duo skills…') + '</p>';else{const pairs=own.flatMap((a,i)=>own.slice(i+1).map(b=>[a,b].sort().join('|')));h+='<div class="online-duos">'+pairs.map(k=>duo(k,true)).join('')+'</div><button class="btn" onclick="onlineConfirmDuo()" '+(N.selected.length!==2?'disabled':'')+'>'+tr('ยืนยัน','Confirm')+' '+N.selected.length+'/2</button>'}}
 if(r.phase==='ended'){const mine=r.rematch&&r.rematch[me],theirs=r.rematch&&r.rematch[1-me],opp=esc(r.players[1-me]?.name||tr('เพื่อน','Friend')),can=r.left==null&&r.players.length===2&&r.players.every(p=>p),b=r.battle,alive=i=>b?b.states[i].hh.filter(x=>x>0).length:0,sum=b?`<p class="online-summary">${tr('รอบที่','Round')} ${b.round||1} · ${tr('คุณ','You')} ${alive(me)}/4 · ${opp} ${alive(1-me)}/4 · ${tr('เกมที่','Game')} ${r.game||1}</p>`:'';h+=`<div class="online-result">${r.winner==null?'<h2>'+tr('จบการแข่งขัน','Match ended')+'</h2>':'<div class="v78-result-img"><img src="'+window.sparringResultArt[r.winner===me?'win':'lose']+'" alt="'+(r.winner===me?'Victory':'Lose')+'"></div>'}<p>${esc(r.reason)}</p>${sum}${can&&theirs&&!mine?`<p class="online-summary">🔁 ${opp} ${tr('ขอเล่นอีกครั้ง','wants a rematch')}</p>`:''}<div class="online-actions">${can?(mine?`<button class="btn" disabled>⏳ ${tr('รอ','Waiting for')} ${opp}</button>`:`<button class="btn" onclick="onlineRematch()">🔁 ${theirs?tr('ตอบรับเล่นอีกครั้ง','Accept rematch'):tr('เล่นอีกครั้ง (ห้องและกติกาเดิม)','Play again (same room and rules)')}</button>`):''}<button class="btn2" onclick="onlineLeave()">${tr('กลับหน้าท้าทาย','Back to Challenge')}</button></div></div>`}
-h+='</div>';root.innerHTML=h;}
+h+='</div>';root.innerHTML=h;pickClock();}
 // Live updates: the server pushes the room view over a streaming response; polling only stays as a slow fallback.
 async function stream(){if(N.streaming||N.stopped||!N.session)return;N.streaming=true;const ctl=N.streamCtl=new AbortController();try{const res=await fetch('/api/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(N.session),signal:ctl.signal});if(!res.ok||!res.body)throw 0;N.streamOn=true;const rd=res.body.getReader(),dec=new TextDecoder();let buf='';for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const ev=buf.slice(0,i),line=ev.split('\n').find(l=>l.startsWith('data: '));buf=buf.slice(i+2);if(line){try{await update(JSON.parse(line.slice(6)))}catch(e){}}}}}catch(e){}finally{N.streamOn=false;N.streaming=false;if(!N.stopped&&N.session)setTimeout(stream,1500)}}
 async function poll(){if(N.polling||N.stopped||!N.session)return;clearTimeout(pollTimer);stream();N.polling=true;try{await update(await api('state',N.session))}catch(e){if(['ไม่พบห้อง หรือห้องหมดอายุ','สิทธิ์เข้าห้องไม่ถูกต้อง','รหัสห้องไม่ถูกต้อง'].includes(e.message)){clearRoomSession();window.onlineOpen();toast(tr('ห้องเดิมหมดอายุแล้ว สร้างหรือเข้าห้องใหม่ได้เลย','Previous session expired. Create or join a room.'));return}toast('การเชื่อมต่อขัดข้อง กำลังลองใหม่… '+e.message)}finally{N.polling=false;if(!N.stopped&&N.session)pollTimer=setTimeout(poll,N.streamOn?8000:1200)}}
@@ -17021,19 +17053,19 @@ async function update(r){if(!N.session||(N.session.code&&r.code!==N.session.code
  if(r.departure.side===0){clearRoomSession();cm();window.onlineOpen();departureNotice(r.departure.name);return}
  departureNotice(r.departure.name);
 }
-try{if(r.phase==='ended'&&r.winner!=null&&N.session){const key=r.code+'/'+String(r.game||1);if(N.v131EndKey!==key){N.v131EndKey=key;v131Play(r.winner===N.session.side?'victory':'defeat',.63);}}}catch(e){}if(!N.room||N.room.code!==r.code||N.room.game!==r.game){N.selected=[];N.target=0;N.filter=-1;}
+try{if(r.phase==='ended'&&r.winner!=null&&N.session){const key=r.code+'/'+String(r.game||1);if(N.v131EndKey!==key){N.v131EndKey=key;v131Play(r.winner===N.session.side?'victory':'defeat',.63);}}}catch(e){}if(!N.room||N.room.code!==r.code||N.room.game!==r.game){N.selected=[];N.target=0;N.filter=-1;N.roleFilter='';N.preview=null;}
 N.room=r;window.manaSparringRoomContact?.();window.manaSyncCostumeArt?.();N.clockOffset=r.serverNow-Date.now();if(N.fxPlaying){N.queued=r;return}if(r.phase==='battle'||(r.phase==='ended'&&N.battle)){if(!N.battle){window.ManaUserSFX140?.preload?.();window.ManaCustomSFX141?.preload?.();await startView(r);N.fxSeen=r.battle?.fx?.seq||0}if(N.rendered!==r.revision){await playFx(r);applyBattle(r);N.rendered=r.revision}const first=N.turnShown==null;await turnBanner(r);if(first&&r.phase==='battle')sharedChat('start',0);status();if(r.phase==='ended')renderLobby()}else{if(N.battle){ManaArena.ending=true;busy=false;ManaArena.turn=0;N.battle=false;N.turnShown=null;N.fxSeen=null;lockUi(false);originalLeave(false)}if(N.rendered!==r.revision||!document.getElementById('onlineLobby')){renderLobby();N.rendered=r.revision}}if(!N.fxPlaying&&N.queued){const q=N.queued;N.queued=null;if(q.revision!==N.rendered||q.phase!==N.room.phase)await update(q)}}
 // Shared Ultimate/Duo cut-ins: both players replay the same server-recorded events (with Skip) before the new board state is drawn.
 N.fxSeen=null;N.fxPlaying=false;N.queued=null;N.fxTail=Promise.resolve();
-function fxSkipEls(){['cut','duoCutin'].forEach(id=>{const e=document.getElementById(id);if(e){e.style.display='none';e.classList.remove('go')}});document.getElementById('dragonDash')?.remove()}
-N.skip=()=>{N.fxSkipped=true;fxSkipEls();N.skipResolve?.()};
+function fxSkipEls(){document.getElementById('mana183-dice')?.remove();['cut','duoCutin'].forEach(id=>{const e=document.getElementById(id);if(e){e.style.display='none';e.style.opacity='1';e.style.transition='';e.classList.remove('go')}});document.getElementById('dragonDash')?.remove()}
+N.skip=()=>{N.castAbort?.abort();N.fxSkipped=true;fxSkipEls();N.skipResolve?.()};
 function skipButton(on){let b=document.getElementById('onlineSkip');if(!on){b?.remove();return}if(b)return;b=document.createElement('button');b.id='onlineSkip';b.className='btn2';b.textContent=tr('ข้าม ⏭','Skip ⏭');b.onclick=N.skip;document.body.append(b)}
 const fxWait=ms=>Promise.race([new Promise(res=>setTimeout(res,ms)),new Promise(res=>{N.skipResolve=res})]);
 const fxGrid=(str,f)=>Array.from({length:R},(_,r)=>Array.from({length:C},(_,c)=>f(str[r*C+c])));
 function fxFrame(f){const z='0'.repeat(R*C);G=fxGrid(f.g,v=>v==='h'?-1:v==='.'?-2:+v);S=fxGrid(f.s,v=>+v);P=fxGrid(f.p||z,v=>+v);LK=fxGrid(f.l||z,v=>+v);draw()}
 function fxPop(run){try{const counts=[0,0,0,0,0];run.forEach(e=>{if(e.t>=0&&e.t<5)counts[e.t]++});v131MatchedColors(counts,1,false);}catch(e){}run.forEach(e=>{const el=bd.children[e.x];if(el)el.classList.add('pop');try{const pp=ce(e.x);burst(pp[0],pp[1],HX[e.t]||'#fff',e.s?16:6,e.s?7:4)}catch(x){}})}
-async function fxCast(ev){await N.fxTail;if(N.fxSkipped)return;let run=null;try{run=ev.k==='ult'?cutin(ev.id):duoCutin(ev.a,ev.b,duoFor(ev.a,ev.b))}catch(e){run=null}if(!run)return;N.fxTail=Promise.resolve(run).catch(()=>{});await Promise.race([N.fxTail,new Promise(res=>{N.skipResolve=res}),new Promise(res=>setTimeout(res,9000))])}
-async function playFx(r){const f=r.battle&&r.battle.fx;if(!f)return;const seen=N.fxSeen;N.fxSeen=f.seq;if(seen==null||f.seq<=seen||!effectsEnabled())return;const fresh=f.log.filter(e=>e.seq>seen&&r.serverNow-(e.at??r.serverNow)<=12000);if(!fresh.length)return;N.fxPlaying=true;N.fxSkipped=false;skipButton(fresh.some(b=>b.ev.some(e=>e.k==='ult'||e.k==='duo'||e.k==='beast')));try{for(const b of fresh){const evs=b.ev;for(let i=0;i<evs.length&&!N.fxSkipped;i++){const ev=evs[i];if(ev.k==='ult'||ev.k==='duo')await fxCast(ev);else if(ev.k==='orb'){v131Orb(ev.color,false);window.sparringAttackOrb(ev.side===N.session.side?0:1,ev.source,ev.target,ev.color);}else if(ev.k==='swap'){if(N.optSwap)N.optSwap=false;else swapS()}else if(ev.k==='f'){fxFrame(ev);await fxWait(150)}else if(ev.k==='clr')clearS(ev.ch);else if(ev.k==='combo')showCombo(ev.ch,ev.mult);else if(ev.k==='beast')await fxBeast();else if(ev.k==='blog'){try{beastLog(ev.id,ev.again)}catch(e){}}else if(ev.k==='dice'){try{await banner('🎲 '+esc(r.players[0].name)+' '+ev.d[0]+' vs '+ev.d[1]+' '+esc(r.players[1].name),'#ffd34d')}catch(e){}}else if(ev.k==='chat'){try{ManaArena.chat(ev.e,ev.id,ev.p||undefined,ev.t,true)}catch(e){}}else if(ev.k==='pop'){const run=[ev];while(evs[i+1]?.k==='pop')run.push(evs[++i]);fxPop(run);await fxWait(220)}}if(N.fxSkipped)break}}finally{N.skipResolve=null;if(N.fxSkipped)fxSkipEls();skipButton(false);N.fxPlaying=false}}
+async function fxCast(ev){await N.fxTail;if(N.fxSkipped)return;N.castAbort=new AbortController();const signal=N.castAbort.signal;let run=null;try{run=ev.k==='ult'?cutin(ev.id,signal):duoCutin(ev.a,ev.b,duoFor(ev.a,ev.b),signal)}catch(e){run=null}if(!run)return;N.fxTail=Promise.resolve(run).catch(()=>{});await Promise.race([N.fxTail,new Promise(res=>{N.skipResolve=res}),new Promise(res=>setTimeout(res,9000))])}
+async function playFx(r){const f=r.battle&&r.battle.fx;if(!f)return;const seen=N.fxSeen;N.fxSeen=f.seq;if(seen==null||f.seq<=seen||!effectsEnabled())return;const fresh=f.log.filter(e=>e.seq>seen&&r.serverNow-(e.at??r.serverNow)<=12000);if(!fresh.length)return;N.fxPlaying=true;N.fxSkipped=false;skipButton(fresh.some(b=>b.ev.some(e=>e.k==='ult'||e.k==='duo'||e.k==='beast'||e.k==='jinDie')));try{for(const b of fresh){const evs=b.ev;for(let i=0;i<evs.length&&!N.fxSkipped;i++){const ev=evs[i];if(ev.k==='ult'||ev.k==='duo')await fxCast(ev);else if(ev.k==='orb'){v131Orb(ev.color,false);window.sparringAttackOrb(ev.side===N.session.side?0:1,ev.source,ev.target,ev.color);}else if(ev.k==='swap'){if(N.optSwap)N.optSwap=false;else swapS()}else if(ev.k==='f'){fxFrame(ev);await fxWait(150)}else if(ev.k==='clr')clearS(ev.ch);else if(ev.k==='combo')showCombo(ev.ch,ev.mult);else if(ev.k==='beast')await fxBeast();else if(ev.k==='blog'){try{beastLog(ev.id,ev.again)}catch(e){}}else if(ev.k==='jinDie'){await window.Mana183Dice.show(ev.roll,{again:ev.again,reroll:ev.reroll,result:ev.result==='shield'?tr('ได้รับโล่','Shield'):ev.result==='coins'?tr('+8 เหรียญ','+8 coins'):''})}else if(ev.k==='dice'){try{await banner('🎲 '+esc(r.players[0].name)+' '+ev.d[0]+' vs '+ev.d[1]+' '+esc(r.players[1].name),'#ffd34d')}catch(e){}}else if(ev.k==='chat'){try{ManaArena.chat(ev.e,ev.id,ev.p||undefined,ev.t,true)}catch(e){}}else if(ev.k==='pop'){const run=[ev];while(evs[i+1]?.k==='pop')run.push(evs[++i]);fxPop(run);await fxWait(220)}}if(N.fxSkipped)break}}finally{N.skipResolve=null;if(N.fxSkipped)fxSkipEls();skipButton(false);N.fxPlaying=false}}
 const fxSleep=ms=>new Promise(res=>setTimeout(res,ms));
 // Divine Beast summon: same cut-in and dragon dash as normal play (the 4x4 smash arrives as the usual pop events).
 async function fxBeast(){try{v131Play('summon',.37);v131Play('dragon_explode',.60,.42)}catch(e){}await N.fxTail;if(N.fxSkipped)return;const run=(async()=>{const cutEl=document.getElementById('cut');if(cutEl){cutEl.innerHTML=`<div class="bd" style="--c:#b066ff"></div><div class="fs"><img src="${DRAGON_DIVINE_IMG}" style="width:auto;height:62vh;max-width:88vw;object-fit:contain;filter:drop-shadow(0 0 28px #b066ff) drop-shadow(0 0 60px #7a2bff);"><small>DIVINE BEAST</small><b style="color:#d6b0ff;text-shadow:0 0 22px #b066ff,0 4px 0 #000;font-size:19px;letter-spacing:0.5px">สัตว์เทพมังกรคริสตัล</b><i>CRYSTAL DRAGON SMASH</i></div>`;cutEl.style.setProperty('--c','#b066ff');cutEl.style.display='flex';cutEl.classList.remove('go');void cutEl.offsetWidth;cutEl.classList.add('go');await fxSleep(2800);cutEl.style.display='none';cutEl.classList.remove('go')}
@@ -27537,6 +27569,7 @@ try{
  const pending=new WeakMap();
  const en=()=>SV.lang==='en';
  async function show(roll,{reroll=false,result='',again=false}={}){
+  if(window.recordSparringDie){window.recordSparringDie(roll,reroll,again,result);return;}
   if(!effectsEnabled()||!document.querySelector('#battle.on'))return;
   let el=document.getElementById('mana183-dice');if(el)el.remove();
   el=document.createElement('div');el.id='mana183-dice';el.setAttribute('role','status');
@@ -27588,8 +27621,13 @@ const m1872Badge=document.getElementById('mana-version-label');if(m1872Badge)m18
 </style>
 <script>PN.unshift({v:'1.87.6',d:'26 Nov 2026',th:['ห้องรอรับเพื่อนใหม่เมื่อผู้เล่นออกก่อนต่อสู้ เพิ่มตัวกรองสีและ Role ในหน้าเลือกฮีโร่ และใช้แถบโปรไฟล์ Tavern ร่วมกัน'],en:['Reopen waiting rooms after guest departures, filter online draft heroes by color, display roles and share the Tavern profile bar.']});</script>
 <script>
-PN.unshift({v:GAME_VERSION,d:'26 Nov 2026',th:['เพิ่มชุดว่ายน้ำ 8 ฮีโร่และปรับภาพเซร่า','แถบโปรไฟล์แสดงชื่อรูปที่เลือกและพลังรวมปาร์ตี้ เลื่อนเฉพาะรายการรูปขณะเลือก','ปรับการแปลชื่อและข้อความกำกับในทั้งสองภาษา'],en:['Added eight Swimwear costumes and updated Sera’s portrait','Show the selected avatar name and total party power. Keep avatar picker actions in view.','Improved bilingual names and interface labels']});
+PN.unshift({v:'1.87.7',d:'26 Nov 2026',th:['เพิ่มชุดว่ายน้ำ 8 ฮีโร่และปรับภาพเซร่า','แถบโปรไฟล์แสดงชื่อรูปที่เลือกและพลังรวมปาร์ตี้ เลื่อนเฉพาะรายการรูปขณะเลือก','ปรับการแปลชื่อและข้อความกำกับในทั้งสองภาษา'],en:['Added eight Swimwear costumes and updated Sera’s portrait','Show the selected avatar name and total party power. Keep avatar picker actions in view.','Improved bilingual names and interface labels']});
 </script>
+<style>
+.online-pick-clock{position:sticky;bottom:.5rem;z-index:2;width:max-content;margin:.5rem auto;padding:.4rem .85rem;border-radius:2rem;background:#241b20;color:#ffdc82;pointer-events:none}
+.role-filters{flex-wrap:wrap}.role-filters button{min-width:0;font-size:12px}
+</style>
+<script>PN.unshift({v:GAME_VERSION,d:'26 Nov 2026',th:['ภาพชุดว่ายน้ำเรเวน่าใหม่ และตัวกรอง Role ในปาร์ตี้และ Sparring','ออนไลน์แสดงข้อมูลก่อนยืนยันฮีโร่ จับเวลาเลือกฮีโร่และ Duo 45 วินาที','แสดงผลเต๋าของจินทั้งสองฝั่ง และข้ามคัตอิน Duo ได้ทั้งชุด'],en:['Updated Ravena’s Swimwear portrait and added role filters to Party and Sparring','Preview heroes before confirming. Online hero and Duo selections time out after 45 seconds.','Replay Jin’s dice on both clients and skip the entire Duo cut-in']});</script>
 </body>
 
 

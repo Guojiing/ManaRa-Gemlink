@@ -2,8 +2,9 @@
 for(const name of ['draw','bg','music','sfx','swapS','badS','clearS','healS','coinS','hitS','hurtS','deadFx','hurtFx','fxDraw','burst','fl','showCombo','ultS','readyS','show','M','cm','fitBoard','applyLang','trA','showCharBubble','showBubbleOnReady','showImmunityBubble'])window[name]=()=>{};
 window.sl=async()=>{};window.banner=async t=>{const m=/(?:Dice|เต๋า) (\d) vs (\d)/.exec(String(t));if(m)fxRec({k:'dice',d:[+m[1],+m[2]]})};window.cutin=async()=>{};window.bcut=async()=>{};
 // Presentation timeline: cut-ins are not drawn on the server, but each cast is recorded so both clients can replay the same animation.
-const FX_MS={ult:3200,duo:3700,beast:3900,dice:900,frame:150,pop:220,swap:120,cap:12000},fxLog=[];let fxSeq=0,fxCur=null;
+const FX_MS={ult:3200,duo:3700,beast:3900,jinDie:1440,dice:900,frame:150,pop:220,swap:120,cap:12000},fxLog=[];let fxSeq=0,fxCur=null;
 const fxRec=ev=>{if(fxCur)fxCur.push(ev)};
+window.recordSparringDie=(roll,reroll,again,result)=>fxRec({k:'jinDie',roll,reroll,again,result:result?(result.includes('8')?'coins':'shield'):''});
 window.sparringAttackOrb=(side,source,target,color)=>fxRec({k:'orb',side,source,target,color});
 window.cutin=async id=>{fxRec({k:'ult',id})};
 // Board effects: every board redraw becomes a compact frame (G/S/P/LK as strings); swap, clear, combo and pop calls are recorded in order.

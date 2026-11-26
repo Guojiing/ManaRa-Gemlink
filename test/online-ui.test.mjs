@@ -154,3 +154,28 @@ test('Sparring cards share the role registry and five-color draft controls',()=>
  assert.equal((filters.match(/<button/g)||[]).length,6);
  assert.match(filters,/aria-label="เขียว" aria-pressed="true"/);
 });
+
+test('online hero preview sends only an explicit confirmation for the current draft revision',()=>{
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const sent=[],N={room:{phase:'draft',revision:4,turn:1},session:{side:1}};
+ const c={window:null,N,document:{getElementById:()=>null},renderLobby(){},send:a=>sent.push(a)};c.window=c;
+ vm.runInNewContext(html.slice(html.indexOf('window.onlinePick=id=>'),html.indexOf('function pickClock()')),c);
+ c.onlinePick('jin');
+ assert.equal(sent.length,0);
+ N.room.revision++;c.onlineConfirmHero();
+ assert.equal(sent.length,0);
+ c.onlinePick('mira');c.onlineConfirmHero();
+ assert.equal(sent[0].hero,'mira');
+});
+
+test('skipping during the first Duo portrait suppresses the second portrait and combined cut-in',async()=>{
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const nodes=[],controller=new AbortController(),pending=[];
+ const cut={style:{setProperty(){}},classList:{add(){},remove(){}}};
+ const c={effectsEnabled:()=>true,hexOf:()=>'#fff',document:{getElementById:id=>{nodes.push(id);return cut}},
+   IM:{},dsleep:()=>new Promise(resolve=>pending.push(resolve)),v131Play(){},console};
+ vm.runInNewContext(html.slice(html.indexOf('async function duoArt('),html.indexOf('function duoUseStatus(')),c);
+ const playing=c.duoCutin('jin','mira',{},controller.signal);
+ controller.abort();pending.shift()();await playing;
+ assert.deepEqual(nodes,['battle','cut']);
+});
