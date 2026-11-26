@@ -117,3 +117,42 @@ test('public rooms hide while host is absent and after leaving',async()=>{
  await rooms.action(code,host.token,{id:'leave',revision:0,action:{type:'leave'}});
  assert.deepEqual(rooms.publicRooms(),[]);
 });
+
+test('45-second picks enforce bans and preserve a confirmed Duo across the deadline',async()=>{
+ let now=100000;
+ const rooms=new Rooms({now:()=>now});
+ const host=rooms.create('Host',{mode:'custom',firstPick:'guest',bannedColor:0,lockedHero:'jin'});
+ const guest=rooms.join(host.room.code,'Guest');
+ const room=rooms.get(guest.room.code);
+ assert.equal(room.turn,1);
+ for(let i=0;i<8;i++){
+  assert.equal(room.deadline-now,45000);
+  now+=44999;room.players.forEach(p=>p.seen=now);
+  await rooms.tick(room);
+  assert.equal(room.teams.flat().length,i);
+  now++;await Promise.all([rooms.tick(room),rooms.tick(room)]);
+  assert.equal(room.teams.flat().length,i+1);
+ }
+ assert.equal(room.phase,'duo');
+ const all=room.teams.flat();
+ assert.equal(new Set(all).size,8);
+ assert.ok(all.every(id=>!['ravena','sera','ignis','akane','jin'].includes(id)));
+ const keys=[room.teams[1].slice(0,2),room.teams[1].slice(2)].map(pair=>pair.sort().join('|'));
+ now+=30000;room.players.forEach(p=>p.seen=now);
+ await rooms.action(room.code,guest.token,{revision:room.revision,id:'confirm',action:{type:'duos',keys}});
+ assert.equal(room.deadline-now,15000);
+ now+=15000;room.players.forEach(p=>p.seen=now);
+ await rooms.tick(room);
+ assert.deepEqual(room.duos[1],keys);
+ assert.deepEqual(room.duos[0].flatMap(k=>k.split('|')).sort(),room.teams[0].slice().sort());
+ assert.equal(room.phase,'battle');
+});
+
+test('Jin publishes the authoritative Ultimate die, including a level-five reroll',async()=>{
+ const e=new Engine();
+ await e.start([['jin','sera','mira','bruno'],['viper','ignis','elvia','silas']],[[],[]],0,{mode:'custom',ultLv:5});
+ vm.runInContext('ManaArena.states[0].ch[0]=9999;ManaArena.states[0].L.coins=500;Math.random=()=>0',e.ctx);
+ const result=await e.action({type:'ult',hero:0,target:0});
+ const dice=result.fx.log.at(-1).ev.filter(ev=>ev.k==='jinDie');
+ assert.deepEqual(dice.map(ev=>[ev.roll,ev.again,ev.reroll]),[[1,true,false],[1,false,true]]);
+});
