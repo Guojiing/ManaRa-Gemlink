@@ -1152,7 +1152,7 @@ function m176Rank(id){let l=Number(lv(id))||0;return l>=30?3:l>=20?2:l>=10?1:0;}
 function m176Live(id){return typeof st!=="undefined"&&st&&!st.arena&&!window.ManaArena?.active&&SV.team.includes(id)&&st.hh[SV.team.indexOf(id)]>0;}
 function m176R(id){return m176Live(id)?m176Rank(id):0;}
 function m176P(id,key){return typeof SV!=="undefined"&&SV.heroV151?.mastery?.[id]===key?m176R(id):0;}
-const GAME_VERSION = "1.87.8";
+const GAME_VERSION = "1.87.9";
 const M179_MASTERY_ART = {"afterlife": "Assets/Images/Mastery/afterlife.webp", "bulwark": "Assets/Images/Mastery/bulwark.webp", "channeler": "Assets/Images/Mastery/channeler.webp", "destroyer": "Assets/Images/Mastery/destroyer.webp", "disruptor": "Assets/Images/Mastery/disruptor.webp", "enchanter": "Assets/Images/Mastery/enchanter.webp", "executioner": "Assets/Images/Mastery/executioner.webp", "fortitude": "Assets/Images/Mastery/fortitude.webp", "recovery": "Assets/Images/Mastery/recovery.webp", "restoration": "Assets/Images/Mastery/restoration.webp", "salvation": "Assets/Images/Mastery/salvation.webp", "secondchance": "Assets/Images/Mastery/secondchance.webp", "slayer": "Assets/Images/Mastery/slayer.webp", "undying": "Assets/Images/Mastery/undying.webp", "vitality": "Assets/Images/Mastery/vitality.webp"};
 function m179MasterySelection(id){
  try {if(!SV.un.includes(id)||m176Rank(id)<1)return null;
@@ -27627,7 +27627,8 @@ PN.unshift({v:'1.87.7',d:'26 Nov 2026',th:['เพิ่มชุดว่าย
 .online-pick-clock{position:sticky;bottom:.5rem;z-index:2;width:max-content;margin:.5rem auto;padding:.4rem .85rem;border-radius:2rem;background:#241b20;color:#ffdc82;pointer-events:none}
 .role-filters{flex-wrap:wrap}.role-filters button{min-width:0;font-size:12px}
 </style>
-<script>PN.unshift({v:GAME_VERSION,d:'26 Nov 2026',th:['ภาพชุดว่ายน้ำเรเวน่าใหม่ และตัวกรอง Role ในปาร์ตี้และ Sparring','ออนไลน์แสดงข้อมูลก่อนยืนยันฮีโร่ จับเวลาเลือกฮีโร่และ Duo 45 วินาที','แสดงผลเต๋าของจินทั้งสองฝั่ง และข้ามคัตอิน Duo ได้ทั้งชุด'],en:['Updated Ravena’s Swimwear portrait and added role filters to Party and Sparring','Preview heroes before confirming. Online hero and Duo selections time out after 45 seconds.','Replay Jin’s dice on both clients and skip the entire Duo cut-in']});</script>
+<script>PN.unshift({v:'1.87.8',d:'26 Nov 2026',th:['ภาพชุดว่ายน้ำเรเวน่าใหม่ และตัวกรอง Role ในปาร์ตี้และ Sparring','ออนไลน์แสดงข้อมูลก่อนยืนยันฮีโร่ จับเวลาเลือกฮีโร่และ Duo 45 วินาที','แสดงผลเต๋าของจินทั้งสองฝั่ง และข้ามคัตอิน Duo ได้ทั้งชุด'],en:['Updated Ravena’s Swimwear portrait and added role filters to Party and Sparring','Preview heroes before confirming. Online hero and Duo selections time out after 45 seconds.','Replay Jin’s dice on both clients and skip the entire Duo cut-in']});</script>
+<script>PN.unshift({v:GAME_VERSION,d:'26 Nov 2026',th:['อัปเดตภาพอัลติเมทชุดว่ายน้ำทั้ง 10 ตัวเป็น WebP โปร่งใสตามความละเอียดต้นฉบับ'],en:['Updated all ten Swimwear Ultimate images to transparent WebP at their original resolutions']});</script>
 </body>
 
 
