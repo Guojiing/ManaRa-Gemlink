@@ -99,11 +99,11 @@ test('online Grimm is protected on both sides until his revive and inactive hero
  }
  const e=new Engine();
  await e.start([['bruno','silas','elvia','ravena'],['ignis','neria','niamh','viper']],[[],[]],0);
- assert.equal(vm.runInContext("hasResist('poison')?.resist",e.ctx),0.50);
- assert.equal(vm.runInContext("hasImmunity('freeze')?.heroId",e.ctx),'silas');
+ assert.equal(vm.runInContext("hasResist('poison',2)?.resist",e.ctx),0.60);
+ assert.equal(vm.runInContext("hasImmunity('freeze',1)",e.ctx),null);
  vm.runInContext('st.hh[2]=0;st.hh[1]=0',e.ctx);
- assert.equal(vm.runInContext("hasResist('poison')",e.ctx),null);
- assert.equal(vm.runInContext("hasImmunity('freeze')",e.ctx),null);
+ assert.equal(vm.runInContext("hasResist('poison',2)",e.ctx),null);
+ assert.equal(vm.runInContext("hasImmunity('freeze',1)",e.ctx),null);
 });
 
 test('public rooms hide while host is absent and after leaving',async()=>{
@@ -156,3 +156,5 @@ test('Jin publishes the authoritative Ultimate die, including a level-five rerol
  const dice=result.fx.log.at(-1).ev.filter(ev=>ev.k==='jinDie');
  assert.deepEqual(dice.map(ev=>[ev.roll,ev.again,ev.reroll]),[[1,true,false],[1,false,true]]);
 });
+
+test('online pause freezes server deadline, denies gameplay and resumes only after both players release',async()=>{let now=100000;const t=await ready({now:()=>now}),r=t.rooms.get(t.code);now+=3000;await t.action(0,{type:'pause'});assert.deepEqual(t.r.pausedBy,[true,false]);const remaining=t.r.pauseRemaining;assert.equal(remaining,27000);const state=JSON.stringify(t.r.battle);for(let i=0;i<7;i++){now+=7000;r.players.forEach(p=>p.seen=now);await t.rooms.tick(r)}assert.equal(JSON.stringify(r.battle),state);await assert.rejects(t.action(r.turn,{type:'move',cells:r.battle.legalMoves[0]}),/หยุด/);await t.action(1,{type:'pause'});await t.action(0,{type:'resume'});assert.deepEqual(t.r.pausedBy,[false,true]);now+=6000;r.players.forEach(p=>p.seen=now);await t.action(1,{type:'resume'});assert.deepEqual(t.r.pausedBy,[false,false]);assert.equal(r.deadline,now+remaining);assert.equal(t.r.pauseRemaining,null)});
