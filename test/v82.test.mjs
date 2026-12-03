@@ -69,14 +69,16 @@ test('a qualifying gem match triggers each living elemental passive on either si
   }
 });
 
-test('burn immunity belongs to the targeted Sparring hero on both sides',async()=>{
+test('Sparring Sera resists 60% Burn damage, not full immunity, on both sides',async()=>{
   for(const side of [0,1]){
     for(const target of [0,1]){
       const engine=new Engine(),team=['sera','mira','viper','vex'],rival=['sera','mano','jin','elvia'];
       await engine.start(side?[rival,team]:[team,rival],[[],[]],side,{ultLv:3});
       vm.runInContext('st.ch[0]=9999;const random=Math.random;Math.random=()=>Math.min(.80,random())',engine.ctx);
       const result=await engine.action({type:'ult',hero:0,target});
-      assert.equal(Boolean(result.states[1-side].m172?.hero[target]?.burn),target===1);
+      assert.equal(Boolean(result.states[1-side].m172?.hero[target]?.burn),true);
+      assert.equal(vm.runInContext("ManaImmunity908.rate('sera','burn','pvp')",engine.ctx),.6);
+      assert.equal(vm.runInContext("ManaImmunity908.rate('mano','burn','pvp')",engine.ctx),0);
     }
   }
 });

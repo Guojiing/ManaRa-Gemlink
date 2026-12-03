@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const src=html.match(/<script id="mana173-render-morph">([\s\S]*?)<\/script>/)[1];
+function card(){return {badges:new Map(),classList:{add(){},toggle(){}},querySelector(sel){return this.badges.get(sel.slice(10))},querySelectorAll(){return []},appendChild(el){this.badges.set(el.className,el);el.remove=()=>this.badges.delete(el.className)}}}
+test('PvE HUD reads lexical state, separates cooldowns, lays out food and enemy counters',()=>{
+ const hero=card(), enemies=[card(),card(),card(),card()],st={turn:5,hh:[100],beastCd:[4],m170:{cd:{0:{until:7}}},m172:{hero:{0:{regen:{turns:2,pct:.05},stun:{turns:1,pct:0}}}},buffs:['hp'],Es:[{k:'frog',hp:100},{k:'owl',hp:100},{k:'goblin',hp:100,coins:0},{k:'bat',hp:100}]};
+ const context={document:{body:{classList:{contains:()=>false}},getElementById:()=>({classList:{contains:()=>true}}),querySelectorAll:sel=>sel.includes('#party')?[hero]:enemies,createElement:()=>({})},setInterval(){},SV:{team:['nora'],lang:'th'},IM:{hp:'food.webp'},getBuffInfo:()=>['','Food'],V71_GOBLIN_TARGET:12,v74BoardCounts:()=>({hole:2,bt:3}),LK:[[32,31,0]]};context.window=context;vm.createContext(context);vm.runInContext('let st='+JSON.stringify(st)+';'+src,context);context.Mana173.sync();
+ let c=hero.badges.get('m1940-cds').innerHTML;assert.match(c,/skill\.webp.*right">2.*dragon_divine\.webp.*right">4/);let dock=hero.badges.get('m1940-dock').innerHTML;assert.match(dock,/stun\.webp.*regen\.webp.*food\.webp/);assert.match(enemies[0].badges.get('m1940-enemy-counter').innerHTML,/hole\.webp.*left">2/);assert.match(enemies[1].badges.get('m1940-enemy-counter').innerHTML,/owl\.webp.*left">2.*right">1/);assert.match(enemies[2].badges.get('m1940-enemy-counter').innerHTML,/manara_coin\.webp.*left">0/);assert.match(enemies[3].badges.get('m1940-enemy-counter').innerHTML,/bat\.webp.*left">3/);vm.runInContext('st.Es[2].coins=12;st.beastCd[0]=0;st.m170.cd[0].until=5;',context);context.Mana173.sync();assert.match(enemies[2].badges.get('m1940-enemy-counter').innerHTML,/gold_smash\.webp/);assert.doesNotMatch(enemies[2].badges.get('m1940-enemy-counter').innerHTML,/m1940-n/);vm.runInContext('st.Es[2].coins=0',context);context.Mana173.sync();assert.match(enemies[2].badges.get('m1940-enemy-counter').innerHTML,/manara_coin\.webp.*left">0/);assert.equal(hero.badges.has('m1940-cds'),false);
+});

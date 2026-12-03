@@ -1,0 +1,1 @@
+Story 1.88.1: dynamic legal matching moves, party palette, normal hint suppressed, one successful DUO cast detected using actual consumed pair state. Story images only Q95 where smaller; exact dimensions and alpha preserved. Progress key unchanged.

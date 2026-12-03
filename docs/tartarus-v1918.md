@@ -1,0 +1,8 @@
+# V1.91.8 review — Tartarus routes and balance
+Base: supplied V1.91.7 ZIP, not a fresh checkout of main. Server unchanged.
+- Prepare delegates to normal Party page and its return button, retains selected preset/gear, no food.
+- Persistent directed edges between floors; each node has an outgoing path and incoming path. Sector boundary reopens choices.
+- HP scaling `(1.45 + .085 * (floor-1)) * 1.48^(level-1)`, Elite spawn multiplier 1.65 plus 20% HP, 15% extra attack scale and initial shield 12% HP. Attack and skill intervals shorten for elites and later levels; existing damage scaling uses square root of enemy scale. Elite doubles only the current floor's coin/material drops. Existing encounters in saved snapshots retain their stats until next floor.
+- Added ten blessings (31 total including three instant rewards), six events (10 total), five persistent curses, forced curse choice. Reroll: one free and five paid per run, 1/2/4/8/16 rainbow crystals. Duplicate upgradeable blessings marked and can be purchased. Curses cleaned one at a time.
+- Four original transparent route icons converted to 256x256 WebP Q95, merchant uses existing Arwin portrait. Mountain Wall source-aware icon in unified status overlay. For legacy chat text lacking a translation, use an alternative localized line rather than claim all individual original lines translated.
+- Validation: 60/60 npm tests; Chromium simulated Prepare -> Party -> Prepare, initial run, first floor clear, route links and two rerolls using HTML with test storage and base URL; direct browser navigation blocked. No full real combat balance, every event/card or live online/mobile visual validation.

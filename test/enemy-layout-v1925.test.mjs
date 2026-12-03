@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const html=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const code=html.match(/function v68EnemyIntent\(e,state\)\{[\s\S]*?\n\}/)[0];
+const c={SV:{lang:'th'},v71InitEnemy:()=>{},v71AtkPeriod:()=>3,v71SkillPeriod:e=>e.period??3,V71_GOBLIN_TARGET:12,m1924Icon:(key,alt)=>`<img src="${key}.webp" alt="${alt}">`};
+vm.createContext(c);vm.runInContext(code,c);
+test('attack and skill use image hourglasses below name, separated from overlay stack',()=>{const e={k:'frog',atkCd:1,skillCd:2};const x=c.v68EnemyIntent(e,{});assert.match(x.turns,/sword\.webp.*hourglass\.webp.*1<\/span>.*skill\.webp.*hourglass\.webp.*2<\/span>/);assert.equal(x.overlay,'<div class="v53-turn-stack"></div>');assert.match(html,/<\/b>\$\{_intent\.turns\}<div class="bar">/);assert.match(html,/!st\.arena&&e\.hp>0\)\?v68EnemyIntent/);assert.doesNotMatch(x.turns,/>\s*(โจมตี|สกิล)\s*\d/);assert.doesNotMatch(c.v68EnemyIntent({k:'slime',period:0},{}).turns,/skill\.webp/)});
+test('Goblin uses actual game coin art and only highlights the number at original threshold',()=>{for(const n of [0,7,11,12,15]){const {overlay,turns}=c.v68EnemyIntent({k:'goblin',coins:n},{});assert.match(overlay,/UI\/manara_coin\.webp/);assert.match(overlay,new RegExp('m1925-coin-number'+(n>=12?' ready':'')+'">'+n+'<'));assert.doesNotMatch(overlay,/🏅|\d+\/12/);assert.doesNotMatch(turns,/m1925-goblin/)}assert.match(html,/const V71_GOBLIN_TARGET=12/)});
+test('new enemy layout rules do not target Sparring and historical notes retained',()=>{const css=html.match(/<style id="mana1925-enemy-layout">([\s\S]*?)<\/style>/)[1];for(const rule of css.matchAll(/([^{}]+)\{/g))assert.match(rule[1],/not\(\.arena-battle\)/);assert.equal(html.match(/id="mana-version-label">v([^<]+)/)[1],JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);assert.match(html,/v:'1\.92\.4'/);assert.match(html,/v:'1\.92\.5'/)});

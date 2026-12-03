@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 const html=readFileSync(new URL('./public/index.html',import.meta.url),'utf8');
 // Only tagged shared scripts run in the server VM. UI additions cannot shift this list.
-const delay = 'sl=ms=>new Promise(r=>setTimeout(r,effectsEnabled()?ms:Math.min(ms,40)))';
+const delay = 'sl=ms=>window.ManaPause1949?window.ManaPause1949.delay(effectsEnabled()?ms:Math.min(ms,40)):new Promise(r=>setTimeout(r,effectsEnabled()?ms:Math.min(ms,40)))';
 const scripts = [...html.matchAll(/<script\b[^>]*data-manara-engine="([^"]+)"[^>]*>([\s\S]*?)<\/script>/gi)]
  .map(([,name,code]) => ({name, code:code.replace(/data:[^\s"']+/g,'')}));
 const core = scripts.filter(script => script.code.includes(delay));

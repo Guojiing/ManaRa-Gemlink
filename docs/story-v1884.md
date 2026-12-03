@@ -1,0 +1,1 @@
+Story 1.88.4: 21 supplied images, CG scenes and evidence presentation, NPC03 not supplied. King Aurelius and Queen Seraphina Flameheart; Dijon Mustard. Existing five-color board unchanged. Story evidence is displayed in dialogue, not campaign inventory.

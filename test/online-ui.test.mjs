@@ -54,7 +54,7 @@ test('the online status compositor paints and clears buffs and debuffs for eithe
  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  const compositor=html.match(/<script id="mana173-render-morph">([\s\S]*?)<\/script>/)[1];
  function card(){
-  return {badges:new Map(),classList:{toggle(){}},querySelector(sel){return this.badges.get(sel.slice(10))},querySelectorAll:()=>[],
+  return {badges:new Map(),classList:{toggle(){},add(){}},querySelector(sel){return this.badges.get(sel.slice(10))},querySelectorAll:()=>[],
    appendChild(el){this.badges.set(el.className,el);el.remove=()=>this.badges.delete(el.className)}};
  }
  const cards=[card(),card()];
@@ -63,20 +63,20 @@ test('the online status compositor paints and clears buffs and debuffs for eithe
  for(const side of [0,1]){
   const context={document:{body:{classList:{contains:()=>true}},getElementById:()=>({classList:{contains:()=>true}}),
    querySelectorAll:sel=>[cards[sel.includes('#party')?0:1]],createElement:()=>({})},setInterval(){},
-   st:states[side],ManaArena:{active:true,states:[states[side],states[1-side]],teams:[ids[side],ids[1-side]]}};
+   SV:{lang:'en'},console,st:states[side],ManaArena:{active:true,states:[states[side],states[1-side]],teams:[ids[side],ids[1-side]]}};
   context.window=context;
   vm.createContext(context);
   vm.runInContext(compositor,context);
   context.Mana173.sync();
-  const badges=cards.map(c=>c.badges.get('m173-card-status').innerHTML);
-  assert.match(badges[side],/🏔️/);
-  assert.match(badges[1-side],/❄️.*💫|💫.*❄️/);
-  assert.match(badges[1-side],/🔥/);
-  assert.ok(badges[1-side].indexOf('negative')<badges[1-side].indexOf('positive'));
+  const badges=cards.map(c=>c.badges.get('m1940-dock').innerHTML);
+  assert.match(badges[side],/shield\.webp/);assert.doesNotMatch(badges[side],/🏔️/);
+  assert.match(badges[1-side],/freeze\.webp.*stun\.webp|stun\.webp.*freeze\.webp/);
+  assert.match(badges[1-side],/rage\.webp/);
+  assert.ok(badges[1-side].indexOf('m1940-chip neg')<badges[1-side].indexOf('rage.webp'));
   states[0].ws=0;states[0].fr=0;states[1].stun[0]=0;
   context.Mana173.sync();
-  assert.equal(cards[side].badges.has('m173-card-status'),false);
-  assert.doesNotMatch(cards[1-side].badges.get('m173-card-status').innerHTML,/negative/);
+  assert.equal(cards[side].badges.has('m1940-dock'),false);
+  assert.doesNotMatch(cards[1-side].badges.get('m1940-dock').innerHTML,/m1940-chip neg/);
   states[0].ws=2;states[0].fr=1;states[1].stun[0]=1;
  }
 });
