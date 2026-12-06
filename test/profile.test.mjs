@@ -14,8 +14,9 @@ test('avatar picker and header agree on names and the equipped party supplies po
   ctx.M=markup=>{ctx.modal=markup};
   vm.createContext(ctx);
   vm.runInContext(html.match(/const ENN=\{[^\n]+\nwindow.heroEnglishNames=ENN;/)[0],ctx);
+  vm.runInContext(html.slice(html.indexOf('const BOSS_NAMES1961='),html.indexOf('function m1962TowerUnlock')),ctx);
   vm.runInContext(html.slice(html.indexOf('function profileImage('),html.indexOf('function selectTempAvatar(')),ctx);
-  for(const [lang,names] of [['en',['Ravena(Swimwear)','Ravena(Chibi)','Arwin Goldmoon','Mirror Queen','Mirror Owl']],['th',['เรเวน่า(ชุดว่ายน้ำ)','เรเวน่า(Chibi)','อาร์วิน โกลด์มูน','ราชินีกระจก','นกฮูกกระจก']]]){
+  for(const [lang,names] of [['en',['Ravena(Swimwear)','Ravena(Chibi)','Arwin Goldmoon','Velmirra','Mirror Owl']],['th',['เรเวน่า(ชุดว่ายน้ำ)','เรเวน่า(Chibi)','อาร์วิน โกลด์มูน','เวลมิรา','นกฮูกกระจก']]]){
     ctx.SV.lang=lang;
     ctx.openAvatarPicker();
     assert.ok(ctx.modal.includes('</div><div class="m154-picker-actions">'));

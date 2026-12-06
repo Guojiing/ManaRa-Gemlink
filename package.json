@@ -1,11 +1,11 @@
 {
   "name": "manara-online",
-  "version": "1.95.0",
+  "version": "1.96.16",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs test/v7-runtime.cjs",
     "dev": "node server.mjs"
   },
   "engines": {
