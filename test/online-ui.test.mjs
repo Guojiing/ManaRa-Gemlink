@@ -32,10 +32,12 @@ test('Draft phase hides the dice panel, shows the roll winner banner and an Opti
 test('the inline client clears Duo choices for both players only when the room game changes',async()=>{
  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
  const update=html.match(/async function update\(r\)\{[\s\S]*?(?=\n\/\/ Shared Ultimate\/Duo)/)[0];
- const select=html.match(/^window.onlineDuo=k=>.*$/m)[0];
+ const select=html.slice(html.indexOf('function onlineDuoEligible'),html.indexOf('window.onlineConfirmDuo=',html.indexOf('function onlineDuoEligible')));
+ const c=new (await import('../engine.mjs')).Engine().ctx;
+ vm.runInContext(html.split('<script id="mana1965-v7-ui">')[1].split('</script>')[0],c);
  for(const side of [0,1]){
-  const room={code:'ABC234',game:1,revision:10,phase:'duo'};
-  const context={N:{room,session:{side},selected:['a|b','c|d'],target:3},document:{getElementById:()=>({})},renderLobby(){},window:null};
+  const room={code:'ABC234',game:1,revision:10,phase:'duo',teams:Array(2).fill(['ravena','sera','bruno','elvia'])};
+  const context={ManaV7Duo:c.ManaV7Duo,N:{room,session:{side},selected:['a|b','c|d'],target:3},document:{getElementById:()=>({})},renderLobby(){},window:null};
   context.window=context;
   vm.createContext(context);
   vm.runInContext(update+'\n'+select,context);
@@ -44,9 +46,9 @@ test('the inline client clears Duo choices for both players only when the room g
   await context.update({...room,revision:12,game:2});
   assert.equal(context.N.selected.length,0);
   assert.equal(context.N.target,0);
-  context.onlineDuo('e|f');
-  context.onlineDuo('g|h');
-  assert.equal(context.N.selected.join(','),'e|f,g|h');
+  context.onlineDuo('ravena|sera');
+  context.onlineDuo('bruno|elvia');
+  assert.equal(context.N.selected.join(','),'ravena|sera,bruno|elvia');
  }
 });
 
@@ -115,6 +117,8 @@ test('Sparring chooses opponent first and only a confirmed host opens the room',
  const calls=[];
  c.onlineOpen=(...args)=>calls.push(args);
  c.onlineConnect=(...args)=>calls.push(args);
+ const page=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ vm.runInContext(page.split('<script id="mana19616-active-art">')[1].split('</script>')[0],c);
  c.arenaOpen();
  assert.equal(arena.phase,'playmode');
  c.arenaPickPlayMode('friend');
@@ -122,7 +126,8 @@ test('Sparring chooses opponent first and only a confirmed host opens the room',
  c.arenaPickMode('normal');
  assert.equal(arena.phase,'dice');
  assert.equal(arena.playMode,'friend');
- c.arenaClose();c.arenaOpen();c.arenaOpenRoom();
+ c.arenaClose();
+ c.arenaOpen();c.arenaOpenRoom();
  assert.deepEqual(calls.pop(),[null,true]);
  for(const mode of ['normal','variety','custom']){
   c.arenaOpen();arena.hostSetup={name:'Host',visibility:'public'};c.arenaBackToMode();
